@@ -1,0 +1,335 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { CitySwitch } from '../components/CitySwitch'
+import { DraftView } from '../components/DraftView'
+import { LocationPicker } from '../components/LocationPicker'
+import { Navigate } from 'react-router'
+import { NoAccess } from '../components/StaffSignIn'
+import { Empty, ErrorState, Loading } from '../components/States'
+import { api, errorMessage } from '../lib/api'
+import { CITIES } from '../lib/cities'
+import { useAsync, useAuth } from '../lib/hooks'
+import type { CitySlug, DraftDealRow, Venue } from '../types/api'
+
+const REJECT_REASONS = ['Not a real deal', 'Duplicate', 'Irresponsible promotion', 'Wrong venue', 'Expired']
+
+function PosterImage({ path }: { path: string }) {
+  const { data: url, loading } = useAsync(() => api.posterUrl(path), [path])
+  if (loading) return <div className="skeleton review__poster" />
+  if (!url) return <p className="notice">Poster image unavailable.</p>
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="review__poster-link">
+      <img className="review__poster" src={url} alt="Submitted poster" />
+    </a>
+  )
+}
+
+type Action = 'idle' | 'confirm-override' | 'reject'
+
+function ReviewCard({
+  draft,
+  venueName,
+  onDone,
+}: {
+  draft: DraftDealRow
+  venueName: string | null
+  onDone: (message: string) => void
+}) {
+  const [action, setAction] = useState<Action>('idle')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const flagged = (draft.compliance_flags ?? []).length > 0
+
+  async function run(fn: () => Promise<void>, message: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+      onDone(message)
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  const submitted = new Date(draft.created_at).toLocaleString('en-GB', {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
+  return (
+    <article className="card review">
+      <div className="review__media">
+        <p className="review__meta">Submitted {submitted}</p>
+        {draft.poster_path ? (
+          <PosterImage path={draft.poster_path} />
+        ) : draft.source_text ? (
+          <blockquote className="review__source">{draft.source_text}</blockquote>
+        ) : (
+          <p className="notice">No poster or text attached.</p>
+        )}
+      </div>
+
+      <div className="review__body">
+      <DraftView draft={draft} venueName={venueName} />
+
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {action === 'idle' && (
+        <div className="review__actions">
+          {flagged ? (
+            <button type="button" className="btn" disabled={busy} onClick={() => setAction('confirm-override')}>
+              Approve anyway…
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy}
+              onClick={() => run(() => api.approveDeal(draft.id, false), `Approved: ${draft.title}`)}
+            >
+              Approve
+            </button>
+          )}
+          <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setAction('reject')}>
+            Reject…
+          </button>
+        </div>
+      )}
+
+      {action === 'confirm-override' && (
+        <div className="review__confirm" role="group" aria-label="Confirm approval">
+          <p>
+            This draft has {draft.compliance_flags.length}{' '}
+            {draft.compliance_flags.length === 1 ? 'flag' : 'flags'}. Approve it anyway and publish it?
+          </p>
+          <div className="review__actions">
+            <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setAction('idle')}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary"
+              disabled={busy}
+              onClick={() => run(() => api.approveDeal(draft.id, true), `Approved with override: ${draft.title}`)}
+            >
+              {busy ? 'Approving…' : 'Yes, approve anyway'}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {action === 'reject' && (
+        <form
+          className="review__confirm"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (reason.trim()) void run(() => api.rejectDeal(draft.id, reason.trim()), `Rejected: ${draft.title}`)
+          }}
+        >
+          <div className="chips review__reasons">
+            {REJECT_REASONS.map((r) => (
+              <button key={r} type="button" className="chip" aria-pressed={reason === r} onClick={() => setReason(r)}>
+                {r}
+              </button>
+            ))}
+          </div>
+          <div className="field">
+            <label htmlFor={`reason-${draft.id}`}>Reason</label>
+            <input
+              id={`reason-${draft.id}`}
+              className="input"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Why is this rejected?"
+              required
+            />
+          </div>
+          <div className="review__actions">
+            <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setAction('idle')}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn--secondary" disabled={busy || !reason.trim()}>
+              {busy ? 'Rejecting…' : 'Reject'}
+            </button>
+          </div>
+        </form>
+      )}
+      </div>
+    </article>
+  )
+}
+
+function ReviewQueue({ venues }: { venues: Venue[] }) {
+  const { data, error, loading, reload } = useAsync(() => api.listDrafts(), [])
+  const [handled, setHandled] = useState<string[]>([])
+  const [toast, setToast] = useState<string | null>(null)
+  const names = useMemo(() => new Map(venues.map((v) => [v.id, v.name])), [venues])
+  const drafts = (data ?? []).filter((d) => !handled.includes(d.id))
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), 4000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  if (loading && !data) return <Loading label="Loading the review queue…" />
+  if (error) return <ErrorState message={error} onRetry={reload} />
+
+  return (
+    <div className="review-queue">
+      <div className="review-queue__bar">
+        <p>
+          {drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'} waiting
+        </p>
+        <button type="button" className="btn btn--small btn--ghost" onClick={reload}>
+          Refresh
+        </button>
+      </div>
+      {toast && (
+        <p className="notice notice--success" role="status">
+          {toast}
+        </p>
+      )}
+      {drafts.length === 0 ? (
+        <Empty title="Nothing to review. Nice." />
+      ) : (
+        drafts.map((draft) => (
+          <ReviewCard
+            key={draft.id}
+            draft={draft}
+            venueName={draft.venue_id ? (names.get(draft.venue_id) ?? 'Unknown venue') : null}
+            onDone={(message) => {
+              setHandled((h) => [...h, draft.id])
+              setToast(message)
+            }}
+          />
+        ))
+      )}
+    </div>
+  )
+}
+
+function CreateVenue({ onCreated }: { onCreated: () => void }) {
+  const [city, setCity] = useState<CitySlug>('newcastle')
+  const [name, setName] = useState('')
+  const [area, setArea] = useState(CITIES.newcastle.areas[0])
+  const [position, setPosition] = useState<[number, number] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [created, setCreated] = useState<string | null>(null)
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!position) return
+    setBusy(true)
+    setError(null)
+    setCreated(null)
+    try {
+      const venue = await api.createVenue({ name: name.trim(), area: area.trim(), lat: position[0], lng: position[1], city })
+      setCreated(`Added ${venue.name}.`)
+      setName('')
+      setPosition(null)
+      onCreated()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="create-venue" onSubmit={onSubmit}>
+      <div className="create-venue__map field">
+        <span className="field__label">Location: click the map</span>
+        <LocationPicker center={CITIES[city].center} zoom={CITIES[city].zoom} value={position} onChange={setPosition} />
+        <p className="create-venue__coords">
+          {position ? `${position[0].toFixed(5)}, ${position[1].toFixed(5)}` : 'No point chosen yet.'}
+        </p>
+      </div>
+      <div className="create-venue__fields">
+      <CitySwitch
+        value={city}
+        onChange={(next) => {
+          setCity(next)
+          setArea(CITIES[next].areas[0])
+          setPosition(null)
+        }}
+      />
+      <div className="field">
+        <label htmlFor="venue-name">Name</label>
+        <input id="venue-name" className="input" required value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="field">
+        <label htmlFor="venue-area">Area</label>
+        <input
+          id="venue-area"
+          className="input"
+          list="area-options"
+          required
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+        />
+        <datalist id="area-options">
+          {CITIES[city].areas.map((a) => (
+            <option key={a} value={a} />
+          ))}
+        </datalist>
+      </div>
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
+      {created && (
+        <p className="notice notice--success" role="status">
+          {created}
+        </p>
+      )}
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !position || !name.trim()}>
+        {busy ? 'Adding…' : 'Add venue'}
+      </button>
+      </div>
+    </form>
+  )
+}
+
+function AdminHome() {
+  const [tab, setTab] = useState<'queue' | 'venue'>('queue')
+  const venues = useAsync(() => api.listVenues(), [])
+
+  return (
+    <div className="page admin">
+      <header className="venue__header">
+        <div>
+          <p className="venue__eyebrow">Admin</p>
+          <h1 className="venue__name">{tab === 'queue' ? 'Review queue' : 'Add a venue'}</h1>
+        </div>
+      </header>
+      <div className="segmented" role="group" aria-label="Admin section">
+        <button type="button" aria-pressed={tab === 'queue'} onClick={() => setTab('queue')}>
+          Review queue
+        </button>
+        <button type="button" aria-pressed={tab === 'venue'} onClick={() => setTab('venue')}>
+          Add venue
+        </button>
+      </div>
+      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} /> : <CreateVenue onCreated={venues.reload} />}
+    </div>
+  )
+}
+
+export default function Admin() {
+  const auth = useAuth()
+  if (auth.loading) return <Loading />
+  if (!auth.user || auth.user.isAnonymous) {
+    return <Navigate to="/login?next=/admin" replace />
+  }
+  if (auth.profile?.role !== 'admin') return <NoAccess message="This account isn't an admin." />
+  return <AdminHome />
+}

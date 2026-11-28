@@ -8,16 +8,13 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { addDays, nightDate } from '../supabase/functions/_shared/common.ts';
-import { DEMO_VENUE, emailDomain, env, serviceClient } from './lib/supabase.ts';
+import { DEMO_VENUE, anonClient, emailDomain, serviceClient } from './lib/supabase.ts';
 
 const CITY = 'newcastle';
-const { SUPABASE_URL, SUPABASE_ANON_KEY } = env('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY');
 const service = serviceClient();
-const newClient = () =>
-  createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const newClient = anonClient;
 
 const created = {
   users: [] as string[],

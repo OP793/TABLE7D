@@ -36,12 +36,12 @@ npm run gen:types
 
 **Anonymous sign-ins** (so judges and students can check in without an account): Dashboard → Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**. Keep "Allow new users to sign up" on. Don't use `supabase config push` for this: it would also push the local defaults in `supabase/config.jsonc` (such as `site_url`) to the hosted project.
 
-**Front end (Netlify)** needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public key). Never the service role key.
+**Front end (Netlify)** needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the public key). Never the secret key.
 
 ## Check it works
 
 ```bash
-cp .env.example .env             # then fill in SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
+cp .env.example .env             # then fill in SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY
 npm test                         # all local tests, no network
 npm run seed:users               # prints admin / staff / student demo logins (new passwords each run)
 npm run smoke                    # the full loop against the hosted project; cleans up after itself

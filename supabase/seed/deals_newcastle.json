@@ -395,6 +395,57 @@
       "end": "00:00",
       "description": "Tue-4-1: two-for-one on selected drinks, all day.",
       "source": "https://www.skiddle.com/whats-on/Newcastle-on-Tyne/december-events/"
+    },
+    {
+      "venue": "thecut-newcastle",
+      "title": "Blur Tuesdays: £3 double vodka before midnight",
+      "category": "drinks",
+      "price_pence": 300,
+      "items": [
+        "double vodka"
+      ],
+      "days": [
+        2
+      ],
+      "start": "23:00",
+      "end": "00:00",
+      "description": "Blur student night, Tuesdays: £3 double vodka before midnight (£4.60 after). 18+, ID required, student ID may be asked for. Listing dated 6 Oct 2026, weekly.",
+      "source": "https://www.fatsoma.com/e/isk8wv6o/blur-tuesdays-not-your-usual-student-night"
+    },
+    {
+      "venue": "thecut-newcastle",
+      "title": "Blur Tuesdays: £3.50 Becks pints",
+      "category": "drinks",
+      "price_pence": 350,
+      "items": [
+        "pint of Becks"
+      ],
+      "days": [
+        2
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "description": "Blur student night, Tuesdays 11pm to 3am: £3.50 Becks pints. 18+, ID required. Listing dated 6 Oct 2026, weekly.",
+      "source": "https://www.fatsoma.com/e/isk8wv6o/blur-tuesdays-not-your-usual-student-night"
+    },
+    {
+      "venue": "thecut-newcastle",
+      "title": "Blur Tuesdays: entry from £3",
+      "category": "entry",
+      "price_pence": 300,
+      "items": [
+        "entry ticket"
+      ],
+      "days": [
+        2
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "flags": [
+        "not_fixed_price"
+      ],
+      "description": "Early-bird tickets from £3 (plus £1.50 booking fee), £7 on the door. 18+, ID required. Listing dated 6 Oct 2026, weekly.",
+      "source": "https://www.fatsoma.com/e/isk8wv6o/blur-tuesdays-not-your-usual-student-night"
     }
   ]
 }

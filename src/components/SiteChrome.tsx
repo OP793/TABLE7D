@@ -10,6 +10,7 @@ const NAV = [
   { to: '/week', label: 'This week', end: false },
   { to: '/crawl', label: 'Pub crawl', end: false },
   { to: '/societies', label: 'Societies', end: false },
+  { to: '/add', label: 'Add a deal', end: false },
 ]
 
 export function BrandMark({ size = 30 }: { size?: number }) {

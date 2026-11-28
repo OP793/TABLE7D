@@ -21,6 +21,7 @@ const SharedCrawl = lazy(() => import('./pages/SharedCrawl'))
 const VenueDashboard = lazy(() => import('./pages/VenueDashboard'))
 const Admin = lazy(() => import('./pages/Admin'))
 const Me = lazy(() => import('./pages/Me'))
+const AddDeal = lazy(() => import('./pages/AddDeal'))
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, 'Tonight'],
@@ -34,6 +35,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/venue/, 'Venue'],
   [/^\/admin/, 'Admin'],
   [/^\/me/, 'Me'],
+  [/^\/add/, 'Add a deal'],
 ]
 
 /** The check-in code is shown full screen, without the site header and footer. */
@@ -81,6 +83,7 @@ function Shell() {
             <Route path="/venue" element={<VenueDashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/me" element={<Me />} />
+            <Route path="/add" element={<AddDeal />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

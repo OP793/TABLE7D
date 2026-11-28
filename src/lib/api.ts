@@ -639,6 +639,19 @@ export async function planCrawl(input: PlanCrawlInput): Promise<PlanCrawlResult>
   return api.planCrawl(input)
 }
 
+/** Upload a poster photo and have extract-deal read it into draft deals (signed in as a guest is fine). */
+export async function submitPoster(image: Blob, input: Omit<ExtractDealInput, 'image_path'>): Promise<ExtractDealResult> {
+  await ensureStudent()
+  const path = await api.uploadPoster(image)
+  return api.extractDeal({ ...input, image_path: path })
+}
+
+/** Have extract-deal read pasted post text into draft deals. */
+export async function submitPostText(input: ExtractDealInput): Promise<ExtractDealResult> {
+  await ensureStudent()
+  return api.extractDeal(input)
+}
+
 /** Register a society (any signed-in user, anonymous is fine). */
 export async function registerSociety(society: NewSociety): Promise<Society> {
   await ensureStudent()

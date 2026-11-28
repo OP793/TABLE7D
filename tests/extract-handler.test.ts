@@ -167,6 +167,14 @@ test('no venue match: drafts keep venue_id null and the response says what to do
   assert.ok(body.warnings.some((w: string) => /needs to create it/.test(w)));
 });
 
+test('a venue name with the street added still matches the venue', async () => {
+  for (const venue_name of ['The Placeholder Arms, Bigg Market', 'The Placeholder Arms (City Centre)', 'The Placeholder Arms - Newcastle']) {
+    const { backend } = fake({ callModel: async () => toolMessage({ ...OUTPUT, venue_name }) });
+    const body = await (await handleRequest(post(poster), backend, config)).json();
+    assert.equal(body.venue_match?.venue_name, 'The Placeholder Arms', venue_name);
+  }
+});
+
 test('model refusals and API failures map to clear errors and failed jobs', async () => {
   const refused = fake({
     callModel: async () =>

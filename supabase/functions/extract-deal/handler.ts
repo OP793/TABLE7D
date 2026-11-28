@@ -111,6 +111,12 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     ? { venue_id: chosenVenue.id, venue_name: chosenVenue.name, similarity: 1 }
     : null;
   if (!venueMatch && extraction.venueName) venueMatch = await backend.matchVenue(city.id, extraction.venueName);
+  // Posters often add the street ("Spy Bar, Osborne Road"), which pulls the similarity under the
+  // threshold, so try again with just the part before a comma, bracket or dash.
+  const shortName = extraction.venueName?.split(/\s*[,(|]\s*|\s+[-–—]\s+/)[0].trim();
+  if (!venueMatch && shortName && shortName !== extraction.venueName) {
+    venueMatch = await backend.matchVenue(city.id, shortName);
+  }
   const warnings = [...extraction.warnings];
   if (!venueMatch && extraction.deals.length > 0) {
     warnings.push(

@@ -68,3 +68,34 @@ insert into public.featured_slots (id, venue_id, iso_dow, starts_on, ends_on) va
 on conflict (id) do update
   set venue_id = excluded.venue_id, iso_dow = excluded.iso_dow,
       starts_on = excluded.starts_on, ends_on = excluded.ends_on;
+
+-- Two FICTIONAL demo societies with upcoming events (times relative to when the seed runs).
+-- They have no owner account; admins manage them.
+insert into public.societies (id, city_id, name, slug, university, description, instagram_handle, verified, is_demo) values
+  ('5c000000-0000-4000-8000-000000000001', 'newcastle', 'Demo Board Games Society', 'demo-board-games-society',
+   'Newcastle University', 'Fictional demo society: weekly games nights and the odd quiz.', null, true, true),
+  ('5c000000-0000-4000-8000-000000000002', 'newcastle', 'Demo Hiking Club', 'demo-hiking-club',
+   'Northumbria University', 'Fictional demo society: Sunday walks, then a pub lunch.', null, false, true)
+on conflict (id) do update
+  set name = excluded.name, slug = excluded.slug, university = excluded.university,
+      description = excluded.description, verified = excluded.verified, status = 'active', is_demo = true;
+
+insert into public.society_events (id, society_id, title, description, starts_at, ends_at, venue_id, meeting_point) values
+  ('5e000000-0000-4000-8000-000000000001', '5c000000-0000-4000-8000-000000000001',
+   'Games night', 'Bring a game or borrow one of ours. Demo event.',
+   ((current_date + 1) + time '19:00') at time zone 'Europe/London',
+   ((current_date + 1) + time '22:00') at time zone 'Europe/London',
+   '0d000000-0000-4000-8000-000000000002', null),
+  ('5e000000-0000-4000-8000-000000000002', '5c000000-0000-4000-8000-000000000001',
+   'Welcome social', 'Meet the committee. Demo event.',
+   ((current_date + 3) + time '20:00') at time zone 'Europe/London', null,
+   '0d000000-0000-4000-8000-000000000003', null),
+  ('5e000000-0000-4000-8000-000000000003', '5c000000-0000-4000-8000-000000000002',
+   'Coast walk and pub lunch', 'Eight miles, then food. Demo event.',
+   ((current_date + 8) + time '10:00') at time zone 'Europe/London',
+   ((current_date + 8) + time '16:00') at time zone 'Europe/London',
+   '0d000000-0000-4000-8000-000000000004', 'Haymarket Metro entrance')
+on conflict (id) do update
+  set society_id = excluded.society_id, title = excluded.title, description = excluded.description,
+      starts_at = excluded.starts_at, ends_at = excluded.ends_at, venue_id = excluded.venue_id,
+      meeting_point = excluded.meeting_point, status = 'scheduled';

@@ -251,6 +251,162 @@ export type Database = {
         }
         Relationships: []
       }
+      pub_crawls: {
+        Row: {
+          city_id: string
+          created_at: string
+          created_by: string
+          generated_by: Database["public"]["Enums"]["crawl_source"]
+          id: string
+          is_public: boolean
+          night_date: string
+          preferences: Json
+          safety_tips: string[]
+          stops: Json
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          created_by: string
+          generated_by: Database["public"]["Enums"]["crawl_source"]
+          id?: string
+          is_public?: boolean
+          night_date: string
+          preferences?: Json
+          safety_tips?: string[]
+          stops: Json
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          created_by?: string
+          generated_by?: Database["public"]["Enums"]["crawl_source"]
+          id?: string
+          is_public?: boolean
+          night_date?: string
+          preferences?: Json
+          safety_tips?: string[]
+          stops?: Json
+          summary?: string | null
+          title?: string
+        }
+        Relationships: [
+          { foreignKeyName: "pub_crawls_city_id_fkey"; columns: ["city_id"]; isOneToOne: false; referencedRelation: "cities"; referencedColumns: ["id"] },
+          { foreignKeyName: "pub_crawls_created_by_fkey"; columns: ["created_by"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
+      societies: {
+        Row: {
+          city_id: string
+          created_at: string
+          description: string | null
+          id: string
+          instagram_handle: string | null
+          is_demo: boolean
+          name: string
+          slug: string
+          status: Database["public"]["Enums"]["society_status"]
+          university: string | null
+          verified: boolean
+          website: string | null
+        }
+        Insert: {
+          city_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          instagram_handle?: string | null
+          is_demo?: boolean
+          name: string
+          slug: string
+          status?: Database["public"]["Enums"]["society_status"]
+          university?: string | null
+          verified?: boolean
+          website?: string | null
+        }
+        Update: {
+          city_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          instagram_handle?: string | null
+          is_demo?: boolean
+          name?: string
+          slug?: string
+          status?: Database["public"]["Enums"]["society_status"]
+          university?: string | null
+          verified?: boolean
+          website?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "societies_city_id_fkey"; columns: ["city_id"]; isOneToOne: false; referencedRelation: "cities"; referencedColumns: ["id"] },
+        ]
+      }
+      society_events: {
+        Row: {
+          crawl_id: string | null
+          created_at: string
+          description: string | null
+          ends_at: string | null
+          id: string
+          meeting_point: string | null
+          society_id: string
+          starts_at: string
+          status: Database["public"]["Enums"]["event_status"]
+          ticket_url: string | null
+          title: string
+          updated_at: string
+          venue_id: string | null
+        }
+        Insert: {
+          crawl_id?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          meeting_point?: string | null
+          society_id: string
+          starts_at: string
+          status?: Database["public"]["Enums"]["event_status"]
+          ticket_url?: string | null
+          title: string
+          updated_at?: string
+          venue_id?: string | null
+        }
+        Update: {
+          crawl_id?: string | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string | null
+          id?: string
+          meeting_point?: string | null
+          society_id?: string
+          starts_at?: string
+          status?: Database["public"]["Enums"]["event_status"]
+          ticket_url?: string | null
+          title?: string
+          updated_at?: string
+          venue_id?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "society_events_crawl_id_fkey"; columns: ["crawl_id"]; isOneToOne: false; referencedRelation: "pub_crawls"; referencedColumns: ["id"] },
+          { foreignKeyName: "society_events_society_id_fkey"; columns: ["society_id"]; isOneToOne: false; referencedRelation: "societies"; referencedColumns: ["id"] },
+          { foreignKeyName: "society_events_venue_id_fkey"; columns: ["venue_id"]; isOneToOne: false; referencedRelation: "venues"; referencedColumns: ["id"] },
+        ]
+      }
+      society_members: {
+        Row: { created_at: string; role: Database["public"]["Enums"]["society_role"]; society_id: string; user_id: string }
+        Insert: { created_at?: string; role?: Database["public"]["Enums"]["society_role"]; society_id: string; user_id: string }
+        Update: { created_at?: string; role?: Database["public"]["Enums"]["society_role"]; society_id?: string; user_id?: string }
+        Relationships: [
+          { foreignKeyName: "society_members_society_id_fkey"; columns: ["society_id"]; isOneToOne: false; referencedRelation: "societies"; referencedColumns: ["id"] },
+          { foreignKeyName: "society_members_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       venue_staff: {
         Row: { created_at: string; user_id: string; venue_id: string }
         Insert: { created_at?: string; user_id: string; venue_id: string }
@@ -341,9 +497,28 @@ export type Database = {
         Args: { p_city: string; p_name: string }
         Returns: { similarity: number; venue_id: string; venue_name: string }[]
       }
+      moderate_society: {
+        Args: {
+          p_society_id: string
+          p_status?: Database["public"]["Enums"]["society_status"]
+          p_verified?: boolean
+        }
+        Returns: Database["public"]["Tables"]["societies"]["Row"]
+      }
       redeem_checkin: {
         Args: { p_code: string; p_venue_id: string }
         Returns: string
+      }
+      register_society: {
+        Args: {
+          p_city: string
+          p_description?: string
+          p_instagram?: string
+          p_name: string
+          p_university?: string
+          p_website?: string
+        }
+        Returns: Database["public"]["Tables"]["societies"]["Row"]
       }
       reject_deal: {
         Args: { p_deal_id: string; p_reason: string }
@@ -353,6 +528,29 @@ export type Database = {
         Args: { p_deal_id: string }
         Returns: { checkin_id: string; code: string; deal_title: string; expires_at: string; venue_name: string }[]
       }
+      upcoming_events: {
+        Args: { p_city: string; p_limit?: number; p_society_id?: string }
+        Returns: {
+          area: string | null
+          crawl_id: string | null
+          description: string | null
+          ends_at: string | null
+          event_id: string
+          lat: number | null
+          lng: number | null
+          meeting_point: string | null
+          society_id: string
+          society_name: string
+          society_slug: string
+          society_verified: boolean
+          starts_at: string
+          status: Database["public"]["Enums"]["event_status"]
+          ticket_url: string | null
+          title: string
+          venue_id: string | null
+          venue_name: string | null
+        }[]
+      }
       venue_stats: {
         Args: { p_from: string; p_to: string; p_venue_id: string }
         Returns: { night_date: string; redeemed: number; saves: number; views: number }[]
@@ -360,11 +558,15 @@ export type Database = {
     }
     Enums: {
       checkin_status: "pending" | "redeemed" | "expired"
+      crawl_source: "ai" | "fallback"
       deal_category: "drinks" | "food" | "entry" | "other"
       deal_event_type: "view" | "save"
       deal_source: "poster" | "post_text" | "venue" | "manual"
       deal_status: "draft" | "live" | "needs_recheck" | "rejected" | "expired"
+      event_status: "scheduled" | "cancelled"
       extraction_status: "pending" | "succeeded" | "failed"
+      society_role: "owner" | "committee"
+      society_status: "active" | "hidden"
       user_role: "student" | "venue_staff" | "admin"
     }
     CompositeTypes: {
@@ -407,11 +609,15 @@ export const Constants = {
   public: {
     Enums: {
       checkin_status: ["pending", "redeemed", "expired"],
+      crawl_source: ["ai", "fallback"],
       deal_category: ["drinks", "food", "entry", "other"],
       deal_event_type: ["view", "save"],
       deal_source: ["poster", "post_text", "venue", "manual"],
       deal_status: ["draft", "live", "needs_recheck", "rejected", "expired"],
+      event_status: ["scheduled", "cancelled"],
       extraction_status: ["pending", "succeeded", "failed"],
+      society_role: ["owner", "committee"],
+      society_status: ["active", "hidden"],
       user_role: ["student", "venue_staff", "admin"],
     },
   },

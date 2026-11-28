@@ -81,6 +81,15 @@ export async function as<T>(
   });
 }
 
+/** Runs `fn` as the service role (what the edge function and scripts use). */
+export async function asServiceRole<T>(db: PGlite, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: 'service_role' })]);
+    await tx.exec('set local role service_role');
+    return fn(tx);
+  });
+}
+
 /** Shorthand: run one query as a caller and return its rows. */
 export async function rowsAs<R = Record<string, unknown>>(
   db: PGlite,

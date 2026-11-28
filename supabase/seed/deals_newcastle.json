@@ -3,88 +3,313 @@
   "city_id": "newcastle",
   "deals": [
     {
-      "venue": "be-at-one-newcastle", "title": "Happy hour: 2-for-1 cocktails", "category": "drinks", "price_pence": null,
-      "items": ["any menu cocktail, including Icons & Collabs"], "days": [1, 2, 3, 4], "start": "17:00", "end": "20:00",
+      "venue": "be-at-one-newcastle",
+      "title": "Happy hour: 2-for-1 cocktails",
+      "category": "drinks",
+      "price_pence": null,
+      "items": [
+        "any menu cocktail, including Icons & Collabs"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "start": "17:00",
+      "end": "20:00",
       "description": "Two-for-one on every cocktail on the menu during happy hour.",
       "source": "https://www.beatone.co.uk/bars/newcastle/offers/happy-hour"
     },
     {
-      "venue": "be-at-one-newcastle", "title": "Happy hour: 2-for-1 cocktails", "category": "drinks", "price_pence": null,
-      "items": ["any menu cocktail, including Icons & Collabs"], "days": [5, 6, 7], "start": "15:00", "end": "18:00",
+      "venue": "be-at-one-newcastle",
+      "title": "Happy hour: 2-for-1 cocktails",
+      "category": "drinks",
+      "price_pence": null,
+      "items": [
+        "any menu cocktail, including Icons & Collabs"
+      ],
+      "days": [
+        5,
+        6,
+        7
+      ],
+      "start": "15:00",
+      "end": "18:00",
       "description": "Two-for-one on every cocktail on the menu during the weekend happy hour.",
       "source": "https://www.beatone.co.uk/bars/newcastle/offers/happy-hour"
     },
     {
-      "venue": "be-at-one-newcastle", "title": "Happy hour: £5 pints", "category": "drinks", "price_pence": 500,
-      "items": ["Moretti", "Jubel", "Guinness"], "days": [1, 2, 3, 4], "start": "17:00", "end": "20:00",
+      "venue": "be-at-one-newcastle",
+      "title": "Happy hour: £5 pints",
+      "category": "drinks",
+      "price_pence": 500,
+      "items": [
+        "Moretti",
+        "Jubel",
+        "Guinness"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "start": "17:00",
+      "end": "20:00",
       "description": "£5 pints of Moretti, Jubel or Guinness during happy hour.",
       "source": "https://www.beatone.co.uk/bars/newcastle/offers/happy-hour"
     },
     {
-      "venue": "be-at-one-newcastle", "title": "Happy hour: £5 pints", "category": "drinks", "price_pence": 500,
-      "items": ["Moretti", "Jubel", "Guinness"], "days": [5, 6, 7], "start": "15:00", "end": "18:00",
+      "venue": "be-at-one-newcastle",
+      "title": "Happy hour: £5 pints",
+      "category": "drinks",
+      "price_pence": 500,
+      "items": [
+        "Moretti",
+        "Jubel",
+        "Guinness"
+      ],
+      "days": [
+        5,
+        6,
+        7
+      ],
+      "start": "15:00",
+      "end": "18:00",
       "description": "£5 pints of Moretti, Jubel or Guinness during the weekend happy hour.",
       "source": "https://www.beatone.co.uk/bars/newcastle/offers/happy-hour"
     },
     {
-      "venue": "slug-and-lettuce-newcastle-central", "title": "2-for-1 cocktails", "category": "drinks", "price_pence": null,
-      "items": ["cocktails", "mocktails"], "days": [1, 2, 3, 4, 5, 6, 7], "start": "12:00", "end": null,
+      "venue": "slug-and-lettuce-newcastle-central",
+      "title": "2-for-1 cocktails",
+      "category": "drinks",
+      "price_pence": null,
+      "items": [
+        "cocktails",
+        "mocktails"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "start": "12:00",
+      "end": null,
       "description": "Two of the same cocktail or mocktail for the price of one, all day every day.",
       "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/offers/2-for-1-cocktails"
     },
     {
-      "venue": "slug-and-lettuce-newcastle-central", "title": "Students: £3.50 pints", "category": "drinks", "price_pence": 350,
-      "items": ["Amstel", "Inch's cider"], "days": [1, 2, 3, 4, 5, 7], "start": "12:00", "end": null,
+      "venue": "slug-and-lettuce-newcastle-central",
+      "title": "Students: £3.50 pints",
+      "category": "drinks",
+      "price_pence": 350,
+      "items": [
+        "Amstel",
+        "Inch's cider"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "start": "12:00",
+      "end": null,
       "description": "£3.50 pints of Amstel or Inch's cider, Sunday to Friday. Verify your student status in the MiXR app.",
       "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/offers/student-bar"
     },
     {
-      "venue": "slug-and-lettuce-newcastle-central", "title": "Students: £3.50 spirit & mixer", "category": "drinks", "price_pence": 350,
-      "items": ["standard spirit and mixer"], "days": [1, 2, 3, 4, 5, 7], "start": "12:00", "end": null,
+      "venue": "slug-and-lettuce-newcastle-central",
+      "title": "Students: £3.50 spirit & mixer",
+      "category": "drinks",
+      "price_pence": 350,
+      "items": [
+        "standard spirit and mixer"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "start": "12:00",
+      "end": null,
       "description": "Standard spirits with a mixer for £3.50 (double up for £1.50 more), Sunday to Friday. Verify your student status in the MiXR app.",
       "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/offers/student-bar"
     },
     {
-      "venue": "slug-and-lettuce-newcastle-central", "title": "Students: 25% off food", "category": "food", "price_pence": null,
-      "items": ["food menu"], "days": [1, 2, 3, 4, 7], "start": "12:00", "end": "21:00", "flags": ["not_fixed_price"],
+      "venue": "slug-and-lettuce-newcastle-central",
+      "title": "Students: 25% off food",
+      "category": "food",
+      "price_pence": null,
+      "items": [
+        "food menu"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "12:00",
+      "end": "21:00",
+      "flags": [
+        "not_fixed_price"
+      ],
       "description": "25% off food all day, Sunday to Thursday. Verify your student status in the MiXR app with a student email.",
       "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/offers/student-bar"
     },
     {
-      "venue": "revolution-newcastle", "title": "Happy hour: 2 cocktails for £12", "category": "drinks", "price_pence": 1200,
-      "items": ["2 cocktails"], "days": [1, 2, 3, 4, 5, 7], "start": "17:00", "end": "22:00",
+      "venue": "revolution-newcastle",
+      "title": "Happy hour: 2 cocktails for £12",
+      "category": "drinks",
+      "price_pence": 1200,
+      "items": [
+        "2 cocktails"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "start": "17:00",
+      "end": "22:00",
       "description": "Two cocktails for £12, 5pm to 10pm, Sunday to Friday.",
       "source": "https://www.revolution-bars.co.uk/bar/newcastle/"
     },
     {
-      "venue": "revolution-newcastle", "title": "Happy hour: £4.50 house pints", "category": "drinks", "price_pence": 450,
-      "items": ["pint of house beer or cider"], "days": [1, 2, 3, 4, 5, 7], "start": "17:00", "end": "22:00",
+      "venue": "revolution-newcastle",
+      "title": "Happy hour: £4.50 house pints",
+      "category": "drinks",
+      "price_pence": 450,
+      "items": [
+        "pint of house beer or cider"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "start": "17:00",
+      "end": "22:00",
       "description": "Pints of house beer or cider for £4.50, 5pm to 10pm, Sunday to Friday.",
       "source": "https://www.revolution-bars.co.uk/bar/newcastle/"
     },
     {
-      "venue": "mojo-newcastle", "title": "Students: 2 cocktails for £14", "category": "drinks", "price_pence": 1400,
-      "items": ["2 selected cocktails"], "days": [1, 2, 3, 4, 7], "start": "17:00", "end": "00:00",
+      "venue": "mojo-newcastle",
+      "title": "Students: 2 cocktails for £14",
+      "category": "drinks",
+      "price_pence": 1400,
+      "items": [
+        "2 selected cocktails"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "17:00",
+      "end": "00:00",
       "description": "Student happy hour, Sunday to Thursday, 5pm to midnight: two selected cocktails for £14. No booking needed.",
       "source": "https://www.thegatenewcastle.co.uk/whats-on/student-offers-at-the-gate"
     },
     {
-      "venue": "mojo-newcastle", "title": "Students: £4.50 Heineken pints", "category": "drinks", "price_pence": 450,
-      "items": ["pint of Heineken"], "days": [1, 2, 3, 4, 7], "start": "17:00", "end": "00:00",
+      "venue": "mojo-newcastle",
+      "title": "Students: £4.50 Heineken pints",
+      "category": "drinks",
+      "price_pence": 450,
+      "items": [
+        "pint of Heineken"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "17:00",
+      "end": "00:00",
       "description": "Student happy hour, Sunday to Thursday, 5pm to midnight: Heineken pints for £4.50. No booking needed.",
       "source": "https://www.thegatenewcastle.co.uk/whats-on/student-offers-at-the-gate"
     },
     {
-      "venue": "the-wonderbar", "title": "Students: Sunday roast £7.99", "category": "food", "price_pence": 799,
-      "items": ["Sunday roast"], "days": [7], "start": "19:00", "end": null,
+      "venue": "the-wonderbar",
+      "title": "Students: Sunday roast £7.99",
+      "category": "food",
+      "price_pence": 799,
+      "items": [
+        "Sunday roast"
+      ],
+      "days": [
+        7
+      ],
+      "start": "19:00",
+      "end": null,
       "description": "Student Sunday roast for £7.99 from 7pm. Bring a valid NUS card.",
       "source": "https://www.thegatenewcastle.co.uk/whats-on/student-offers-at-the-gate"
     },
     {
-      "venue": "jam-jar", "title": "Happy hour: pints from £3.90", "category": "drinks", "price_pence": 390,
-      "items": ["pints"], "days": [1, 2, 3, 4, 7], "start": "17:00", "end": "21:00", "flags": ["not_fixed_price"],
+      "venue": "jam-jar",
+      "title": "Happy hour: pints from £3.90",
+      "category": "drinks",
+      "price_pence": 390,
+      "items": [
+        "pints"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "17:00",
+      "end": "21:00",
+      "flags": [
+        "not_fixed_price"
+      ],
       "description": "Happy hour 5pm to 9pm, Sunday to Thursday, with pints from £3.90. Reported in an article dated 13 Nov 2026, not on the venue's own site: check before approving.",
       "source": "https://journalists.org.uk/jack-yarwood/2026/11/13/pints-of-jesmond/"
+    },
+    {
+      "venue": "spy-bar",
+      "title": "£3 pints, 12pm to 5pm",
+      "category": "drinks",
+      "price_pence": 300,
+      "items": [
+        "Fosters",
+        "Inch's",
+        "Red"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "start": "12:00",
+      "end": "17:00",
+      "description": "£3 pints of Fosters, Inch's and Red, 12pm to 5pm, Monday to Thursday.",
+      "source": "https://www.spybarjesmond.co.uk/whatson"
     }
   ]
 }

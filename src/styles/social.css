@@ -115,7 +115,7 @@
 
 .venue-option:hover:not([aria-pressed='true']) {
   background: var(--surface-2);
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .venue-option[aria-pressed='true'] {
@@ -431,11 +431,11 @@
 }
 
 .search-field__input::placeholder {
-  color: #8a7fa3;
+  color: #85837e;
 }
 
 .search-field__input:hover {
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .search-field__input:focus {
@@ -464,7 +464,7 @@
 }
 
 .search-field__clear:hover {
-  background: #2c2342;
+  background: #26262b;
 }
 
 .societies__count {

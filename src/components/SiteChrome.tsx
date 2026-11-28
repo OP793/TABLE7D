@@ -21,7 +21,7 @@ export function BrandMark({ size = 30 }: { size?: number }) {
           <circle cx="39.5" cy="25.5" r="13" fill="#000" />
         </mask>
       </defs>
-      <rect width="64" height="64" rx="14" fill="#2a2139" />
+      <rect width="64" height="64" rx="14" fill="#202024" />
       <circle cx="30" cy="34" r="16" fill="#ffffff" mask={`url(#moon-${size})`} />
     </svg>
   )

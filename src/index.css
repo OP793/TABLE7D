@@ -1,20 +1,20 @@
 :root {
-  --bg: #0c0912;
-  --surface: #161120;
-  --surface-2: #201930;
-  --border: #31274a;
-  --text: #f6f3fb;
-  --muted: #b6abcb;
-  --accent: #ffffff;
-  --accent-ink: #0c0912;
-  --live: #3ee08f;
-  --live-ink: #04210f;
-  --danger: #ff7a7a;
-  --danger-bg: #3a1717;
-  --success: #3ee08f;
-  --featured: #c9b5ff;
-  --accent-2: #c9b5ff;
-  --accent-2-soft: rgba(201, 181, 255, 0.12);
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-2: #202024;
+  --border: #2a2a2f;
+  --text: #f2f1ee;
+  --muted: #a3a19c;
+  --accent: #f2f1ee;
+  --accent-ink: #0e0e10;
+  --live: #f0b440;
+  --live-ink: #1f1503;
+  --danger: #ef7d72;
+  --danger-bg: #33201d;
+  --success: #5cc08a;
+  --featured: #f0b440;
+  --accent-2: #f0b440;
+  --accent-2-soft: rgba(240, 180, 64, 0.12);
   --radius: 14px;
   --page-max: 1200px;
   --header-h: 68px;
@@ -109,7 +109,7 @@ textarea {
 }
 
 .demo-banner {
-  background: #251a3d;
+  background: #222226;
   color: var(--featured);
   font-size: 0.82rem;
   text-align: center;
@@ -163,7 +163,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: rgba(12, 9, 18, 0.92);
+  background: rgba(14, 14, 16, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
@@ -236,7 +236,7 @@ textarea {
 }
 
 .city-select select:hover {
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .account-link {
@@ -254,7 +254,7 @@ textarea {
 
 .site-footer {
   border-top: 1px solid var(--border);
-  background: #08060d;
+  background: #0a0a0b;
   margin-top: 24px;
   padding: 24px var(--gutter) calc(24px + var(--safe-bottom));
   text-align: center;
@@ -285,8 +285,8 @@ textarea {
 }
 
 .btn:hover:not(:disabled) {
-  border-color: #54457a;
-  background: #251a3d;
+  border-color: #3d3d44;
+  background: #222226;
 }
 
 .btn:active:not(:disabled) {
@@ -305,8 +305,8 @@ textarea {
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #e9e1ff;
-  border-color: #e9e1ff;
+  background: #ffffff;
+  border-color: #ffffff;
 }
 
 .btn--ghost {
@@ -331,7 +331,7 @@ textarea {
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: #4a1d1d;
+  background: #3f2421;
   border-color: var(--danger);
 }
 
@@ -386,7 +386,7 @@ textarea {
 }
 
 .chip:hover:not([aria-pressed='true']):not(:disabled) {
-  border-color: #54457a;
+  border-color: #3d3d44;
   background: var(--surface-2);
 }
 
@@ -515,7 +515,7 @@ textarea {
 .input:hover,
 .textarea:hover,
 .select:hover {
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .input--big {
@@ -630,7 +630,7 @@ textarea {
   padding: 32px var(--gutter);
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 30%, #1d1530 0%, var(--bg) 65%);
+  background: var(--bg);
 }
 
 .gate__panel {

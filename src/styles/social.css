@@ -87,6 +87,13 @@
   }
 }
 
+.crawl__night {
+  width: auto;
+  min-height: 38px;
+  padding: 4px 12px;
+  border-radius: 10px;
+}
+
 .crawl__time {
   width: auto;
   min-height: 38px;

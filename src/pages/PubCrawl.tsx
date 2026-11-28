@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { CityNotLive } from '../components/CityNotLive'
 import { LazyCrawlMap } from '../components/LazyCrawlMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
-import { api, errorMessage, getDealsTonight, planCrawl } from '../lib/api'
+import { api, errorMessage, getDealsForNight, getDealsTonight, planCrawl } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { hasCoords } from '../lib/deals'
-import { distanceKm, formatPrice, formatTime, minutesOf, timeWindow } from '../lib/format'
+import { addDays, distanceKm, formatPrice, formatTime, localDate, minutesOf, nightOf, timeWindow } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { getSharedCrawl, setSharedCrawl } from '../lib/social'
 import type { DealRow, PlanCrawlResult } from '../types/api'
@@ -157,11 +157,27 @@ function buildRoute(stops: VenueOption[], start: string, stay: number): Leg[] {
   })
 }
 
+/** Tonight and the next 13 nights: the planner plans up to two weeks ahead. */
+function crawlNights(): { value: string; label: string; heading: string }[] {
+  const first = nightOf()
+  return Array.from({ length: 14 }, (_, i) => {
+    const date = addDays(first, i)
+    const short = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+    const label = i === 0 ? 'Tonight' : i === 1 ? `Tomorrow (${short})` : short
+    const heading = i === 0 ? "Tonight's venues" : i === 1 ? "Tomorrow's venues" : `Venues on ${short}`
+    return { value: localDate(date), label, heading }
+  })
+}
+
 export default function PubCrawl() {
   const { city } = useCity()
   const config = CITIES[city]
   // Reopen the last crawl you sent, if there is one.
   const [saved] = useState(getSharedCrawl)
+  const nights = useMemo(crawlNights, [])
+  const [night, setNight] = useState(nights[0].value)
+  const isTonight = night === nights[0].value
+  const nightInfo = nights.find((n) => n.value === night) ?? nights[0]
   const [start, setStart] = useState(saved?.start ?? '20:00')
   const [stay, setStay] = useState(saved?.stay ?? 45)
   const [stopIds, setStopIds] = useState<string[]>(saved?.venueIds ?? [])
@@ -177,8 +193,8 @@ export default function PubCrawl() {
   const [sharing, setSharing] = useState(false)
 
   const { data, error, loading, reload } = useAsync(
-    () => (config.live ? getDealsTonight(city) : Promise.resolve(null)),
-    [city, config.live],
+    () => (config.live ? (isTonight ? getDealsTonight(city) : getDealsForNight(city, night)) : Promise.resolve(null)),
+    [city, config.live, night, isTonight],
   )
 
   const venues = useMemo<VenueOption[]>(() => {
@@ -220,7 +236,7 @@ export default function PubCrawl() {
     setShareLink(null)
     setSent(false)
     try {
-      const result = await planCrawl({ city_id: city, start_time: start, stops: planStops })
+      const result = await planCrawl({ city_id: city, start_time: start, stops: planStops, ...(isTonight ? {} : { night }) })
       setPlan(result)
       // Keep the planner's order (it already checked opening times and walking).
       setManualOrder(true)
@@ -252,6 +268,14 @@ export default function PubCrawl() {
     } finally {
       setSharing(false)
     }
+  }
+
+  function chooseNight(value: string) {
+    setNight(value)
+    setPlan(null)
+    setPlanError(null)
+    setShareLink(null)
+    setSent(false)
   }
 
   function toggleVenue(id: string) {
@@ -311,6 +335,18 @@ export default function PubCrawl() {
 
       <div className="crawl__options">
         <div className="field">
+          <label className="field__label" htmlFor="crawl-night">
+            Night
+          </label>
+          <select id="crawl-night" className="input crawl__night" value={night} onChange={(e) => chooseNight(e.target.value)}>
+            {nights.map((n) => (
+              <option key={n.value} value={n.value}>
+                {n.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
           <span className="field__label" id="start-label">
             Start time
           </span>
@@ -369,14 +405,14 @@ export default function PubCrawl() {
       <div className="crawl__layout">
         <section className="crawl__venues" aria-labelledby="venues-title">
           <h2 id="venues-title" className="section-title">
-            Tonight's venues
+            {nightInfo.heading}
           </h2>
           {loading && !data ? (
             <CardSkeletons count={4} />
           ) : error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : venues.length === 0 ? (
-            <Empty title="No deals tonight to build a crawl from." />
+            <Empty title={isTonight ? 'No deals tonight to build a crawl from.' : 'No deals that night to build a crawl from.'} />
           ) : (
             <div className="venue-options">
               {venues.map((v) => {

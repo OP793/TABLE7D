@@ -384,8 +384,57 @@
 }
 
 .crawl__map.deals-map {
-  height: 240px;
+  height: 320px;
   min-height: 0;
+}
+
+.crawl__order {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+/* Crawl map: numbered stops joined by the walking route; other venues are small dots. */
+.crawl-pin-wrap {
+  background: none;
+  border: none;
+}
+
+.crawl-pin {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-2);
+  color: var(--accent-ink);
+  border: 2px solid var(--bg);
+  font-weight: 900;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.crawl-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 3px solid var(--muted);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+
+.crawl-dot:hover {
+  border-color: var(--accent-2);
+}
+
+.crawl-line {
+  stroke: var(--accent-2);
+  stroke-width: 4px;
+  stroke-dasharray: 8 8;
+  stroke-linecap: round;
+  fill: none;
 }
 
 @media (max-width: 959px) {

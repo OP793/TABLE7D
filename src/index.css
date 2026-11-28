@@ -248,35 +248,7 @@ textarea {
   width: 72px;
 }
 
-@media (max-width: 759px) {
-  .site-header {
-    position: static;
-  }
-
-  .site-header__inner {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    padding-top: 10px;
-  }
-
-  .brand {
-    flex: 1;
-  }
-
-  .site-nav {
-    order: 3;
-    flex-basis: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 calc(-1 * var(--gutter));
-    padding: 0 calc(var(--gutter) - 6px) 8px;
-  }
-
-  .site-nav::-webkit-scrollbar {
-    display: none;
-  }
-}
+/* Phones don't get this header: they get the app bar and tabs (styles/phone.css). */
 
 /* Site footer ------------------------------------------------------------- */
 
@@ -288,6 +260,8 @@ textarea {
   text-align: center;
   color: var(--muted);
   font-size: 0.92rem;
+  display: grid;
+  gap: 6px;
 }
 
 /* Buttons ----------------------------------------------------------------- */
@@ -709,46 +683,6 @@ textarea {
     border: none;
     background: transparent;
     box-shadow: none;
-  }
-}
-
-/* How it works ------------------------------------------------------------ */
-
-.about__hero {
-  max-width: 760px;
-}
-
-.about__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.about__section {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-
-.about__section h2 {
-  font-size: 1.2rem;
-}
-
-.about__section ol,
-.about__section ul {
-  margin: 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-}
-
-.about__responsible {
-  max-width: 760px;
-}
-
-@media (max-width: 959px) {
-  .about__grid {
-    grid-template-columns: 1fr;
   }
 }
 

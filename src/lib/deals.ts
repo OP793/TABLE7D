@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { DealRow } from '../types/api'
-import { CATEGORY_LABELS, distanceKm } from './format'
+import { distanceKm } from './format'
 
 export type SortMode = 'default' | 'closest' | 'best'
 
@@ -32,32 +32,6 @@ export function sortDeals(deals: DealRow[], mode: SortMode = 'default', userPos?
       a.start_time.localeCompare(b.start_time) ||
       a.venue_name.localeCompare(b.venue_name),
   )
-}
-
-/** Lower-case words, with a simple plural trim so "pints" finds "pint". */
-function terms(query: string): string[] {
-  return query
-    .toLowerCase()
-    .split(/[\s,]+/)
-    .filter(Boolean)
-    .map((t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t))
-}
-
-/** "Where?" search: matches the area or the venue name. */
-export function matchesWhere(deal: DealRow, query: string): boolean {
-  const q = query.trim().toLowerCase()
-  if (!q) return true
-  const haystack = `${deal.area} ${deal.venue_name}`.toLowerCase()
-  return haystack.includes(q) || terms(q).every((t) => haystack.includes(t))
-}
-
-/** "Food or drink?" search: matches the type, title, items and description. */
-export function matchesWhat(deal: DealRow, query: string): boolean {
-  if (!query.trim()) return true
-  const haystack = [CATEGORY_LABELS[deal.category], deal.category, deal.title, deal.description ?? '', ...deal.items]
-    .join(' ')
-    .toLowerCase()
-  return terms(query).every((t) => haystack.includes(t))
 }
 
 export type NearMeStatus = 'off' | 'locating' | 'on' | 'denied' | 'unavailable'

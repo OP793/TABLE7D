@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
 import { CityNotLive } from '../components/CityNotLive'
 import { LazyCrawlMap } from '../components/LazyCrawlMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
@@ -483,7 +482,7 @@ export default function PubCrawl() {
                 </ul>
               )}
               <button type="button" className="btn btn--primary btn--lg btn--block" disabled={sharing} onClick={() => void sharePlan()}>
-                {sharing ? 'Sharing…' : 'Send to my friends'}
+                {sharing ? 'Making a link…' : 'Get a link to share'}
               </button>
               {shareError && (
                 <p className="notice notice--error" role="alert">
@@ -586,12 +585,12 @@ export default function PubCrawl() {
               </div>
 
               <button type="button" className="btn btn--primary btn--lg btn--block" onClick={send}>
-                Send to my friends
+                Save this crawl
               </button>
               {sent && (
                 <p className="notice notice--info" role="status">
-                  Saved for your crew. <Link to="/societies">See it on Societies</Link>. Hand-built crawls stay in this
-                  browser for now; to share a link, use "Plan it for me".
+                  Saved on this device. It'll be here next time you open Pub crawl. To get a link you can send to
+                  friends, use "Plan it for me".
                 </p>
               )}
               <button

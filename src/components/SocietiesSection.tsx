@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, errorMessage, registerSociety } from '../lib/api'
 import { CITIES } from '../lib/cities'
@@ -18,6 +18,81 @@ function when(event: SocietyEvent): string {
   const sameDay = end.toDateString() === start.toDateString()
   const to = sameDay ? formatTime(end.toTimeString()) : end.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
   return `${day}, ${from}–${to}`
+}
+
+/** Every word of the search must appear in the society, event, venue, area or description. */
+function matchesSearch(event: SocietyEvent, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const haystack = [
+    event.society_name,
+    event.title,
+    event.venue_name,
+    event.area,
+    event.meeting_point,
+    event.description,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase()
+  return words.every((word) => haystack.includes(word))
+}
+
+function SearchIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function SocietySearch({
+  query,
+  onChange,
+  societies,
+}: {
+  query: string
+  onChange: (value: string) => void
+  societies: string[]
+}) {
+  return (
+    <div className="society-search">
+      <label htmlFor="society-search" className="visually-hidden">
+        Search societies
+      </label>
+      <div className="search-field">
+        <SearchIcon />
+        <input
+          id="society-search"
+          className="search-field__input"
+          type="search"
+          placeholder="Search societies, events or venues"
+          autoComplete="off"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {query && (
+          <button type="button" className="search-field__clear" aria-label="Clear search" onClick={() => onChange('')}>
+            ×
+          </button>
+        )}
+      </div>
+      {societies.length > 1 && (
+        <div className="chips" role="group" aria-label="Show one society">
+          {societies.map((name) => {
+            const on = query.trim().toLowerCase() === name.toLowerCase()
+            return (
+              <button key={name} type="button" className="chip" aria-pressed={on} onClick={() => onChange(on ? '' : name)}>
+                {name}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
 }
 
 function EventCard({ event }: { event: SocietyEvent }) {
@@ -243,24 +318,49 @@ export function SocietiesSection() {
   const live = CITIES[city].live
   const events = useAsync(() => (live ? api.societyEvents(city) : Promise.resolve([])), [city, live])
   const mine = useAsync(() => (auth.user ? api.mySocieties() : Promise.resolve([])), [auth.user?.id])
+  const [query, setQuery] = useState('')
+
+  const all = useMemo(() => events.data ?? [], [events.data])
+  const societyNames = useMemo(
+    () => [...new Set(all.map((e) => e.society_name))].sort((a, b) => a.localeCompare(b)),
+    [all],
+  )
+  const shown = useMemo(() => all.filter((e) => matchesSearch(e, query)), [all, query])
+  const searching = query.trim().length > 0
 
   if (!live) return <CityNotLive />
 
   return (
     <div className="societies">
       <section aria-labelledby="events-title" className="societies__events">
+        {all.length > 0 && <SocietySearch query={query} onChange={setQuery} societies={societyNames} />}
+
         <h2 id="events-title" className="section-title">
           Coming up
+          {searching && all.length > 0 && (
+            <span className="societies__count" aria-live="polite">
+              {shown.length} of {all.length} {all.length === 1 ? 'event' : 'events'}
+            </span>
+          )}
         </h2>
         {events.loading && !events.data ? (
           <Loading label="Loading society events…" />
         ) : events.error ? (
           <ErrorState message={events.error} onRetry={events.reload} />
-        ) : (events.data ?? []).length === 0 ? (
-          <Empty title="No society events coming up yet." />
+        ) : all.length === 0 ? (
+          <Empty title="No society events coming up yet.">
+            <p>Run a society? Register it below and post your first night out.</p>
+          </Empty>
+        ) : shown.length === 0 ? (
+          <Empty title={`Nothing matches “${query.trim()}”.`}>
+            <p>Try a society name, a venue or an area, like Jesmond.</p>
+            <button type="button" className="btn" onClick={() => setQuery('')}>
+              Clear search
+            </button>
+          </Empty>
         ) : (
           <div className="society-events">
-            {(events.data ?? []).map((e) => (
+            {shown.map((e) => (
               <EventCard key={e.event_id} event={e} />
             ))}
           </div>

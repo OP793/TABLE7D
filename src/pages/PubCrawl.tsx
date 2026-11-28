@@ -303,7 +303,7 @@ export default function PubCrawl() {
     <div className="page crawl">
       <header>
         <h1 className="page__title">Plan a pub crawl</h1>
-        <p className="page__subtitle">
+        <p className="page__subtitle crawl__intro">
           Pick a start time and the venues you want, on the map or the list. We put them in the order with the
           shortest walk between each one.
         </p>
@@ -314,7 +314,7 @@ export default function PubCrawl() {
           <h2 id="planner-title" className="section-title">
             Plan it for me
           </h2>
-          <p className="muted">
+          <p className="crawl__intro">
             We pick the stops from tonight's deals, check each one is on when you arrive, and work out the walking.
           </p>
         </div>

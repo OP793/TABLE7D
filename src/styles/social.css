@@ -123,8 +123,11 @@
   box-shadow: inset 0 0 0 1px var(--accent);
 }
 
+/* flex-start: without it, the Stop bubble stretched to the height of a venue name
+   that wraps onto two lines, so bubbles came out different sizes on phones. */
 .venue-option__top {
   display: flex;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
 }
@@ -142,16 +145,26 @@
   color: var(--accent-ink);
   font-size: 0.8rem;
   font-weight: 800;
+  white-space: nowrap;
+  /* One width for every bubble: digits differ in width, so "Stop 1" was narrower than "Stop 4". */
+  min-width: 4.9em;
+  text-align: center;
 }
 
+/* Pub crawl descriptions use the secondary accent (amber). */
 .venue-option__area,
 .venue-option__more {
-  color: var(--muted);
+  color: var(--accent-2);
   font-size: 0.88rem;
 }
 
 .venue-option__deal {
+  color: var(--accent-2);
   font-size: 0.95rem;
+}
+
+.crawl__intro {
+  color: var(--accent-2);
 }
 
 .crawl__route {

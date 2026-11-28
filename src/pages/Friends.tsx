@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { SocietiesSection } from '../components/SocietiesSection'
 import { formatPrice, formatTime } from '../lib/format'
 import {
   getJoined,
@@ -47,13 +48,16 @@ export default function Friends() {
     <div className="page friends">
       <header>
         <h1 className="page__title">Societies</h1>
-        <p className="page__subtitle">Let your crew know what you're up to tonight.</p>
+        <p className="page__subtitle">Society nights out coming up, and what your crew is up to tonight.</p>
       </header>
 
+      <SocietiesSection />
+
       <section className="friends__mine" aria-labelledby="my-plan">
-        <h2 id="my-plan" className="section-title">
-          What are you up to?
+        <h2 id="my-plan" className="section-title friends__crew-title">
+          Your crew tonight <span className="badge badge--muted">Prototype</span>
         </h2>
+        <p className="muted">What are you up to?</p>
         <div className="plan-tiles" role="group" aria-label="Your plan tonight">
           {PLANS.map((p) => (
             <button

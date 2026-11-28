@@ -3,14 +3,14 @@ import { Link } from 'react-router'
 import { CityNotLive } from '../components/CityNotLive'
 import { LazyCrawlMap } from '../components/LazyCrawlMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
-import { getDealsTonight } from '../lib/api'
+import { api, errorMessage, getDealsTonight, planCrawl } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { hasCoords } from '../lib/deals'
 import { distanceKm, formatPrice, formatTime, minutesOf, timeWindow } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { getSharedCrawl, setSharedCrawl } from '../lib/social'
-import type { DealRow } from '../types/api'
+import type { DealRow, PlanCrawlResult } from '../types/api'
 
 const START_TIMES = ['19:00', '20:00', '21:00', '22:00']
 const STAYS = [30, 45, 60]
@@ -168,6 +168,14 @@ export default function PubCrawl() {
   const [stopIds, setStopIds] = useState<string[]>(saved?.venueIds ?? [])
   const [sent, setSent] = useState(false)
   const [manualOrder, setManualOrder] = useState(false)
+  // A crawl from the backend planner (plan-crawl). Shown as planned until the route is changed.
+  const [plan, setPlan] = useState<PlanCrawlResult | null>(null)
+  const [planStops, setPlanStops] = useState(4)
+  const [planning, setPlanning] = useState(false)
+  const [planError, setPlanError] = useState<string | null>(null)
+  const [shareLink, setShareLink] = useState<string | null>(null)
+  const [shareError, setShareError] = useState<string | null>(null)
+  const [sharing, setSharing] = useState(false)
 
   const { data, error, loading, reload } = useAsync(
     () => (config.live ? getDealsTonight(city) : Promise.resolve(null)),
@@ -203,6 +211,49 @@ export default function PubCrawl() {
   const total = legs.reduce((sum, l) => sum + (l.on && l.deal.price_pence ? l.deal.price_pence : 0), 0)
   const offCount = legs.filter((l) => !l.on).length
   const end = legs.length ? legs[legs.length - 1].leave : nightMinutes(start)
+
+  const planIds = plan?.crawl.stops.map((s) => s.venue_id) ?? []
+  const showingPlan = plan !== null && planIds.length === stopIds.length && planIds.every((id, i) => stopIds[i] === id)
+
+  async function planForMe() {
+    setPlanning(true)
+    setPlanError(null)
+    setShareLink(null)
+    setSent(false)
+    try {
+      const result = await planCrawl({ city_id: city, start_time: start, stops: planStops })
+      setPlan(result)
+      // Keep the planner's order (it already checked opening times and walking).
+      setManualOrder(true)
+      setStopIds(result.crawl.stops.map((s) => s.venue_id))
+    } catch (err) {
+      setPlanError(errorMessage(err))
+    } finally {
+      setPlanning(false)
+    }
+  }
+
+  /** Share a planned crawl: make it public on the backend and hand out its link. */
+  async function sharePlan() {
+    if (!plan) return
+    setSharing(true)
+    setShareError(null)
+    try {
+      await api.shareCrawl(plan.crawl.id)
+      const link = `${window.location.origin}/crawl/shared/${plan.crawl.id}`
+      setShareLink(link)
+      send()
+      if (navigator.share) {
+        await navigator.share({ title: plan.crawl.title, text: 'Pub crawl on NorBea', url: link }).catch(() => {})
+      } else {
+        await navigator.clipboard?.writeText(link).catch(() => {})
+      }
+    } catch (err) {
+      setShareError(errorMessage(err))
+    } finally {
+      setSharing(false)
+    }
+  }
 
   function toggleVenue(id: string) {
     setSent(false)
@@ -258,6 +309,34 @@ export default function PubCrawl() {
           shortest walk between each one.
         </p>
       </header>
+
+      <section className="card crawl__planner" aria-labelledby="planner-title">
+        <div>
+          <h2 id="planner-title" className="section-title">
+            Plan it for me
+          </h2>
+          <p className="muted">
+            We pick the stops from tonight's deals, check each one is on when you arrive, and work out the walking.
+          </p>
+        </div>
+        <div className="crawl__planner-row">
+          <div className="chips" role="group" aria-label="Number of stops">
+            {[3, 4, 5].map((n) => (
+              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
+                {n} stops
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn btn--primary" disabled={planning} onClick={() => void planForMe()}>
+            {planning ? 'Planning…' : `Plan from ${formatTime(start)}`}
+          </button>
+        </div>
+        {planError && (
+          <p className="notice notice--error" role="alert">
+            {planError}
+          </p>
+        )}
+      </section>
 
       <div className="crawl__options">
         <div className="field">
@@ -346,10 +425,90 @@ export default function PubCrawl() {
             onToggle={toggleVenue}
             className="crawl__map"
           />
+          {showingPlan && plan && (
+            <div className="crawl__plan-info">
+              <p className="crawl__plan-title">{plan.crawl.title}</p>
+              {plan.crawl.summary && <p className="muted">{plan.crawl.summary}</p>}
+              <p className="muted">
+                {plan.crawl.generated_by === 'ai' ? 'Planned by AI' : 'Planned with the simple planner'}. Change any
+                stop and it becomes your own route.
+              </p>
+              {plan.warnings.map((w) => (
+                <p key={w} className="notice notice--info">
+                  {w}
+                </p>
+              ))}
+            </div>
+          )}
           {legs.length === 0 ? (
             <p className="muted">
               Tap venues on the map or in the list to build your route. Tap one again to remove it.
             </p>
+          ) : showingPlan && plan ? (
+            <>
+              <ol className="route">
+                {plan.crawl.stops.map((stop) => (
+                  <li key={stop.venue_id} className="route__stop">
+                    {stop.walk_minutes > 0 && <p className="route__walk">{stop.walk_minutes} min walk</p>}
+                    <div className="route__row">
+                      <span className="route__time">
+                        {formatTime(stop.arrive)}–{formatTime(stop.leave)}
+                      </span>
+                    </div>
+                    <p className="route__venue">
+                      {stop.order}. {stop.venue_name}
+                    </p>
+                    <p className="route__deal">
+                      {stop.deal_title}
+                      {stop.price_pence !== null && <strong> {formatPrice(stop.price_pence)}</strong>}
+                    </p>
+                    {stop.note && <p className="muted">{stop.note}</p>}
+                  </li>
+                ))}
+              </ol>
+              <div className="route__summary">
+                <p>
+                  {plan.crawl.stops.length} stops · {formatTime(plan.crawl.stops[0].arrive)}–
+                  {formatTime(plan.crawl.stops[plan.crawl.stops.length - 1].leave)}
+                </p>
+                <p className="route__total">
+                  About <strong>{formatPrice(plan.estimated_spend_pence) || '£0'}</strong>
+                </p>
+              </div>
+              {plan.crawl.safety_tips.length > 0 && (
+                <ul className="crawl__tips">
+                  {plan.crawl.safety_tips.map((tip) => (
+                    <li key={tip}>{tip}</li>
+                  ))}
+                </ul>
+              )}
+              <button type="button" className="btn btn--primary btn--lg btn--block" disabled={sharing} onClick={() => void sharePlan()}>
+                {sharing ? 'Sharing…' : 'Send to my friends'}
+              </button>
+              {shareError && (
+                <p className="notice notice--error" role="alert">
+                  {shareError}
+                </p>
+              )}
+              {shareLink && (
+                <p className="notice notice--info" role="status">
+                  Shared. Anyone with the link can open it: <a href={shareLink}>{shareLink}</a>
+                </p>
+              )}
+              <button
+                type="button"
+                className="btn btn--ghost btn--block"
+                onClick={() => {
+                  setStopIds([])
+                  setPlan(null)
+                  setShareLink(null)
+                  setSent(false)
+                  setManualOrder(false)
+                }}
+              >
+                Start again
+              </button>
+            </>
           ) : (
             <>
               {legs.length > 1 &&
@@ -431,8 +590,8 @@ export default function PubCrawl() {
               </button>
               {sent && (
                 <p className="notice notice--info" role="status">
-                  Sent to your crew. <Link to="/societies">See it on Societies</Link>. (Prototype: nothing leaves this browser
-                  yet.)
+                  Saved for your crew. <Link to="/societies">See it on Societies</Link>. Hand-built crawls stay in this
+                  browser for now; to share a link, use "Plan it for me".
                 </p>
               )}
               <button
@@ -440,6 +599,7 @@ export default function PubCrawl() {
                 className="btn btn--ghost btn--block"
                 onClick={() => {
                   setStopIds([])
+                  setPlan(null)
                   setSent(false)
                   setManualOrder(false)
                 }}

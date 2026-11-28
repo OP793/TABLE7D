@@ -1,9 +1,11 @@
+import { FLAG_LABELS } from '../lib/backendMap'
 import { CATEGORY_LABELS, daysLabel, formatPrice, timeWindow } from '../lib/format'
 import type { ComplianceFlag, DealDraft } from '../types/api'
 
+/** The backend sends flag codes (e.g. not_fixed_price); show them in plain English. */
 export function flagText(flag: ComplianceFlag): string {
-  if (typeof flag === 'string') return flag
-  return flag.message ?? flag.code ?? 'Needs a check'
+  if (typeof flag === 'string') return FLAG_LABELS[flag] ?? flag
+  return flag.message ?? (flag.code ? (FLAG_LABELS[flag.code] ?? flag.code) : 'Needs a check')
 }
 
 /** Read-only view of an extracted draft, with compliance flags highlighted. */

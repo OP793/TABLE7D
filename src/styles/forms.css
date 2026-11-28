@@ -204,3 +204,21 @@
     height: 460px;
   }
 }
+
+/* Admin: set a draft's venue before approving */
+.review__venue {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.review__venue-row {
+  display: flex;
+  gap: 8px;
+}
+
+.review__venue-row .select {
+  flex: 1;
+}

@@ -446,3 +446,147 @@
     position: static;
   }
 }
+
+/* Societies (backend: upcoming_events, register_society, society_events) */
+.societies {
+  display: grid;
+  gap: 28px;
+}
+
+.societies__events,
+.societies__run {
+  display: grid;
+  gap: 14px;
+}
+
+.society-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+}
+
+.society-event {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.society-event--cancelled {
+  opacity: 0.6;
+}
+
+.society-event__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.society-event__society {
+  color: var(--accent-2);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.society-event__title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.society-event__when {
+  font-weight: 700;
+}
+
+.society-event__where,
+.society-event__description {
+  color: var(--muted);
+}
+
+.society-event__links {
+  display: flex;
+  gap: 16px;
+  font-weight: 700;
+}
+
+.societies__forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.society-form {
+  display: grid;
+  gap: 12px;
+}
+
+.society-form__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.society-form__row--three {
+  grid-template-columns: 1.4fr 1fr 1fr;
+}
+
+.my-societies ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.my-societies .badge {
+  margin-left: 8px;
+}
+
+.friends__crew-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 759px) {
+  .society-form__row,
+  .society-form__row--three {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Pub crawl: backend planner (plan-crawl) */
+.crawl__planner {
+  display: grid;
+  gap: 12px;
+}
+
+.crawl__planner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.crawl__plan-info {
+  display: grid;
+  gap: 6px;
+}
+
+.crawl__plan-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.crawl__tips {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  display: grid;
+  gap: 4px;
+}
+
+.shared-crawl .crawl__map.deals-map {
+  height: 420px;
+}

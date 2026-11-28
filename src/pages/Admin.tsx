@@ -28,17 +28,37 @@ type Action = 'idle' | 'confirm-override' | 'reject'
 function ReviewCard({
   draft,
   venueName,
+  venues,
   onDone,
+  onChanged,
 }: {
   draft: DraftDealRow
   venueName: string | null
+  venues: Venue[]
   onDone: (message: string) => void
+  onChanged: () => void
 }) {
   const [action, setAction] = useState<Action>('idle')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [venueChoice, setVenueChoice] = useState('')
   const flagged = (draft.compliance_flags ?? []).length > 0
+
+  // The backend won't approve a draft without a venue, so let admins set one first.
+  async function setVenue() {
+    if (!venueChoice) return
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setDraftVenue(draft.id, venueChoice)
+      onChanged()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function run(fn: () => Promise<void>, message: string) {
     setBusy(true)
@@ -73,6 +93,35 @@ function ReviewCard({
 
       <div className="review__body">
       <DraftView draft={draft} venueName={venueName} />
+
+      {!draft.venue_id && (
+        <div className="review__venue">
+          <label className="field__label" htmlFor={`venue-${draft.id}`}>
+            Which venue is this?
+          </label>
+          <div className="review__venue-row">
+            <select
+              id={`venue-${draft.id}`}
+              className="select"
+              value={venueChoice}
+              onChange={(e) => setVenueChoice(e.target.value)}
+              disabled={busy}
+            >
+              <option value="">Choose a venue</option>
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                  {v.area ? ` (${v.area})` : ''}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn" disabled={busy || !venueChoice} onClick={() => void setVenue()}>
+              Set venue
+            </button>
+          </div>
+          <p className="muted">Not listed? Add it under "Add venue" first.</p>
+        </div>
+      )}
 
       {error && (
         <p className="notice notice--error" role="alert">
@@ -204,6 +253,8 @@ function ReviewQueue({ venues }: { venues: Venue[] }) {
             key={draft.id}
             draft={draft}
             venueName={draft.venue_id ? (names.get(draft.venue_id) ?? 'Unknown venue') : null}
+            venues={venues}
+            onChanged={reload}
             onDone={(message) => {
               setHandled((h) => [...h, draft.id])
               setToast(message)

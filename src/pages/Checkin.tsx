@@ -87,10 +87,13 @@ export default function Checkin() {
 
   // Watch for the staff redeeming it.
   const onRow = useCallback(
-    (row: { redeemed_at: string | null }) => {
-      if (row.redeemed_at) {
+    (row: { redeemed_at: string | null; status?: string }) => {
+      if (row.redeemed_at || row.status === 'redeemed') {
         setRedeemedAt(row.redeemed_at)
         setStatus('redeemed')
+        setActiveCheckin(id, null)
+      } else if (row.status === 'expired') {
+        setStatus('expired')
         setActiveCheckin(id, null)
       }
     },
@@ -127,8 +130,8 @@ export default function Checkin() {
       </div>
 
       <div className="checkin__deal">
-        <p className="checkin__venue">{deal?.venue_name ?? ' '}</p>
-        <p className="checkin__title">{deal?.title ?? ' '}</p>
+        <p className="checkin__venue">{deal?.venue_name ?? checkin?.venue_name ?? ' '}</p>
+        <p className="checkin__title">{deal?.title ?? checkin?.deal_title ?? ' '}</p>
       </div>
 
       <div className="checkin__body" aria-live="polite">

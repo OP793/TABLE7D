@@ -17,6 +17,7 @@ const Checkin = lazy(() => import('./pages/Checkin'))
 const Login = lazy(() => import('./pages/Login'))
 const Friends = lazy(() => import('./pages/Friends'))
 const PubCrawl = lazy(() => import('./pages/PubCrawl'))
+const SharedCrawl = lazy(() => import('./pages/SharedCrawl'))
 const VenueDashboard = lazy(() => import('./pages/VenueDashboard'))
 const Admin = lazy(() => import('./pages/Admin'))
 
@@ -28,6 +29,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/deal\//, 'Deal'],
   [/^\/login/, 'Log in'],
   [/^\/societies/, 'Societies'],
+  [/^\/crawl\/shared\//, 'Shared pub crawl'],
   [/^\/crawl/, 'Pub crawl'],
   [/^\/venue/, 'Venue'],
   [/^\/admin/, 'Admin'],
@@ -76,6 +78,7 @@ function Shell() {
             {/* Old address, kept so existing links still work. */}
             <Route path="/friends" element={<Navigate to="/societies" replace />} />
             <Route path="/crawl" element={<PubCrawl />} />
+            <Route path="/crawl/shared/:id" element={<SharedCrawl />} />
             <Route path="/venue" element={<VenueDashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/about" element={<About />} />

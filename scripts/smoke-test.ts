@@ -10,13 +10,18 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { addDays, nightDate } from '../supabase/functions/_shared/common.ts';
-import { DEMO_VENUE, anonClient, emailDomain, serviceClient } from './lib/supabase.ts';
+import { anonClient, emailDomain, serviceClient } from './lib/supabase.ts';
 
 const CITY = 'newcastle';
 const service = serviceClient();
 const newClient = anonClient;
 
+// A throwaway venue named like the sample poster, created for this run and deleted afterwards,
+// so the hosted project needs no demo data.
+const DEMO_VENUE = { id: '', name: 'The Placeholder Arms' };
+
 const created = {
+  venue: null as string | null,
   users: [] as string[],
   poster: null as string | null,
   jobId: null as string | null,
@@ -98,6 +103,20 @@ async function redeemedTonight(client: SupabaseClient, night: string): Promise<n
 async function run() {
   const night = nightDate('Europe/London', new Date());
   const tonightIso = ((new Date(`${night}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+
+  await step('create a throwaway venue', async () => {
+    const slug = `smoke-placeholder-arms-${randomBytes(4).toString('hex')}`;
+    const venue = must(
+      await service
+        .from('venues')
+        .insert({ city_id: CITY, name: DEMO_VENUE.name, slug, area: 'City Centre', lat: 54.9741, lng: -1.6147, is_demo: true })
+        .select('id')
+        .single(),
+      'create venue',
+    ) as { id: string };
+    DEMO_VENUE.id = venue.id;
+    created.venue = venue.id;
+  });
 
   const [student, staff, admin] = await step('create a throwaway student, venue staff and admin', () =>
     Promise.all([throwaway('student'), throwaway('venue_staff'), throwaway('admin')]),
@@ -284,10 +303,11 @@ async function cleanUp() {
     await service.from('deals').delete().in('id', deals);
   }
   if (created.societies.length > 0) await service.from('societies').delete().in('id', created.societies);
+  if (created.venue) await service.from('venues').delete().eq('id', created.venue); // its deals and check-ins go with it
   if (created.poster) await service.storage.from('posters').remove([created.poster]);
   for (const id of created.users) await service.auth.admin.deleteUser(id); // their crawls go with them
   console.log(
-    `  cleaned up ${deals.length} deal(s), ${created.societies.length} society, ${created.users.length} throwaway user(s) and the uploaded poster`,
+    `  cleaned up ${deals.length} deal(s), ${created.societies.length} society, ${created.users.length} throwaway user(s), the venue and the uploaded poster`,
   );
 }
 

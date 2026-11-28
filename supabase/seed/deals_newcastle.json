@@ -446,6 +446,47 @@
       ],
       "description": "Early-bird tickets from £3 (plus £1.50 booking fee), £7 on the door. 18+, ID required. Listing dated 6 Oct 2026, weekly.",
       "source": "https://www.fatsoma.com/e/isk8wv6o/blur-tuesdays-not-your-usual-student-night"
+    },
+    {
+      "venue": "turtle-bay-newcastle",
+      "title": "Late happy hour: £5 pints, £7.50 doubles",
+      "category": "drinks",
+      "price_pence": 500,
+      "items": [
+        "pint £5",
+        "half £2.50",
+        "double spirit and mixer £7.50",
+        "500ml carafe of house wine £15"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "start": "20:30",
+      "end": null,
+      "description": "Late happy hour every day from 8:30pm: pints £5, halves £2.50, double spirit and mixer £7.50, 500ml carafe of house wine £15. Collected by Sam and Vithula.",
+      "source": "Turtle Bay happy hour page, updated Nov 2026"
+    },
+    {
+      "venue": "the-points",
+      "title": "Skint Thursdays: 3 VKs for £9.50",
+      "category": "drinks",
+      "price_pence": 950,
+      "items": [
+        "3 VKs"
+      ],
+      "days": [
+        4
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "description": "Skint student night, Thursdays 11pm to 3am: 3 VKs for £9.50. 18+, ID required. Collected by Sam and Vithula.",
+      "source": "Skint Instagram bio (screenshot), Nov 2026"
     }
   ]
 }

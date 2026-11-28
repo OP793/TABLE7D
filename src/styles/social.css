@@ -69,17 +69,22 @@
   max-width: 100%;
 }
 
+/* The "Plan from …" button sits on its own line at the end of the options. */
+.crawl__plan-action {
+  flex-basis: 100%;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
 @media (max-width: 759px) {
   .crawl__options {
     flex-direction: column;
   }
-}
 
-.crawl__night {
-  width: auto;
-  min-height: 38px;
-  padding: 4px 12px;
-  border-radius: 10px;
+  .crawl__plan-action {
+    justify-items: stretch;
+  }
 }
 
 .crawl__time {
@@ -502,19 +507,6 @@
 }
 
 /* Pub crawl: backend planner (plan-crawl) */
-.crawl__planner {
-  display: grid;
-  gap: 12px;
-}
-
-.crawl__planner-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .crawl__plan-info {
   display: grid;
   gap: 6px;

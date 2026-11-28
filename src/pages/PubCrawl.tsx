@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { CityNotLive } from '../components/CityNotLive'
 import { LazyCrawlMap } from '../components/LazyCrawlMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
-import { api, errorMessage, getDealsForNight, getDealsTonight, planCrawl } from '../lib/api'
+import { api, errorMessage, getDealsTonight, planCrawl } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { hasCoords } from '../lib/deals'
-import { addDays, distanceKm, formatPrice, formatTime, localDate, minutesOf, nightOf, timeWindow } from '../lib/format'
+import { distanceKm, formatPrice, formatTime, minutesOf, timeWindow } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { getSharedCrawl, setSharedCrawl } from '../lib/social'
 import type { DealRow, PlanCrawlResult } from '../types/api'
@@ -157,27 +157,11 @@ function buildRoute(stops: VenueOption[], start: string, stay: number): Leg[] {
   })
 }
 
-/** Tonight and the next 13 nights: the planner plans up to two weeks ahead. */
-function crawlNights(): { value: string; label: string; heading: string }[] {
-  const first = nightOf()
-  return Array.from({ length: 14 }, (_, i) => {
-    const date = addDays(first, i)
-    const short = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
-    const label = i === 0 ? 'Tonight' : i === 1 ? `Tomorrow (${short})` : short
-    const heading = i === 0 ? "Tonight's venues" : i === 1 ? "Tomorrow's venues" : `Venues on ${short}`
-    return { value: localDate(date), label, heading }
-  })
-}
-
 export default function PubCrawl() {
   const { city } = useCity()
   const config = CITIES[city]
   // Reopen the last crawl you sent, if there is one.
   const [saved] = useState(getSharedCrawl)
-  const nights = useMemo(crawlNights, [])
-  const [night, setNight] = useState(nights[0].value)
-  const isTonight = night === nights[0].value
-  const nightInfo = nights.find((n) => n.value === night) ?? nights[0]
   const [start, setStart] = useState(saved?.start ?? '20:00')
   const [stay, setStay] = useState(saved?.stay ?? 45)
   const [stopIds, setStopIds] = useState<string[]>(saved?.venueIds ?? [])
@@ -193,8 +177,8 @@ export default function PubCrawl() {
   const [sharing, setSharing] = useState(false)
 
   const { data, error, loading, reload } = useAsync(
-    () => (config.live ? (isTonight ? getDealsTonight(city) : getDealsForNight(city, night)) : Promise.resolve(null)),
-    [city, config.live, night, isTonight],
+    () => (config.live ? getDealsTonight(city) : Promise.resolve(null)),
+    [city, config.live],
   )
 
   const venues = useMemo<VenueOption[]>(() => {
@@ -236,7 +220,7 @@ export default function PubCrawl() {
     setShareLink(null)
     setSent(false)
     try {
-      const result = await planCrawl({ city_id: city, start_time: start, stops: planStops, ...(isTonight ? {} : { night }) })
+      const result = await planCrawl({ city_id: city, start_time: start, stops: planStops })
       setPlan(result)
       // Keep the planner's order (it already checked opening times and walking).
       setManualOrder(true)
@@ -268,14 +252,6 @@ export default function PubCrawl() {
     } finally {
       setSharing(false)
     }
-  }
-
-  function chooseNight(value: string) {
-    setNight(value)
-    setPlan(null)
-    setPlanError(null)
-    setShareLink(null)
-    setSent(false)
   }
 
   function toggleVenue(id: string) {
@@ -333,48 +309,7 @@ export default function PubCrawl() {
         </p>
       </header>
 
-      <section className="card crawl__planner" aria-labelledby="planner-title">
-        <div>
-          <h2 id="planner-title" className="section-title">
-            Plan it for me
-          </h2>
-          <p className="crawl__intro">
-            We pick the stops from {isTonight ? "tonight's" : "that night's"} deals, check each one is on when you arrive, and
-            find the order with the least walking and waiting.
-          </p>
-        </div>
-        <div className="crawl__planner-row">
-          <div className="chips" role="group" aria-label="Number of stops">
-            {[3, 4, 5].map((n) => (
-              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
-                {n} stops
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn btn--primary" disabled={planning} onClick={() => void planForMe()}>
-            {planning ? 'Planning…' : `Plan from ${formatTime(start)}`}
-          </button>
-        </div>
-        {planError && (
-          <p className="notice notice--error" role="alert">
-            {planError}
-          </p>
-        )}
-      </section>
-
       <div className="crawl__options">
-        <div className="field">
-          <label className="field__label" htmlFor="crawl-night">
-            Night
-          </label>
-          <select id="crawl-night" className="input crawl__night" value={night} onChange={(e) => chooseNight(e.target.value)}>
-            {nights.map((n) => (
-              <option key={n.value} value={n.value}>
-                {n.label}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="field">
           <span className="field__label" id="start-label">
             Start time
@@ -406,19 +341,42 @@ export default function PubCrawl() {
             ))}
           </div>
         </div>
+        <div className="field">
+          <span className="field__label" id="stops-label">
+            Number of stops
+          </span>
+          <div className="chips" role="group" aria-labelledby="stops-label">
+            {[3, 4, 5].map((n) => (
+              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
+                {n} stops
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Last in the list: plans a route from the options above. */}
+        <div className="crawl__plan-action">
+          <button type="button" className="btn btn--primary btn--lg" disabled={planning} onClick={() => void planForMe()}>
+            {planning ? 'Planning…' : `Plan from ${formatTime(start)}`}
+          </button>
+          {planError && (
+            <p className="notice notice--error" role="alert">
+              {planError}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="crawl__layout">
         <section className="crawl__venues" aria-labelledby="venues-title">
           <h2 id="venues-title" className="section-title">
-            {nightInfo.heading}
+            Tonight's venues
           </h2>
           {loading && !data ? (
             <CardSkeletons count={4} />
           ) : error ? (
             <ErrorState message={error} onRetry={reload} />
           ) : venues.length === 0 ? (
-            <Empty title={isTonight ? 'No deals tonight to build a crawl from.' : 'No deals that night to build a crawl from.'} />
+            <Empty title="No deals tonight to build a crawl from." />
           ) : (
             <div className="venue-options">
               {venues.map((v) => {

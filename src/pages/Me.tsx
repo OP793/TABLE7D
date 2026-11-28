@@ -73,6 +73,7 @@ export default function Me() {
 
       {!auth.loading && (
         <nav className="me__list" aria-label="More">
+          <Row to="/add" label="Add a deal from a poster" />
           {(role === 'staff' || role === 'admin') && <Row to="/venue" label="Venue dashboard" />}
           {role === 'admin' && <Row to="/admin" label="Admin" />}
           {!signedIn && <Row to="/login?next=/venue" label="Run a venue? Venue log-in" />}

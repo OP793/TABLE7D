@@ -222,3 +222,73 @@
 .review__venue-row .select {
   flex: 1;
 }
+
+
+/* Add a deal (poster or pasted text -> extract-deal) ------------------------ */
+
+.add__mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.add__pickers {
+  display: grid;
+  gap: 12px;
+}
+
+.add__preview {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+}
+
+.add__preview img {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.add__size,
+.add__note,
+.add__match {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.add__note {
+  text-align: center;
+}
+
+.add__subtitle {
+  font-size: 1.1rem;
+}
+
+.sent {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: #13261b;
+  border: 1px solid var(--success);
+}
+
+.sent__icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #0b2416;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sent__title {
+  font-size: 1.4rem;
+  font-weight: 600;
+}

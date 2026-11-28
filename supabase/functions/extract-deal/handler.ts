@@ -1,0 +1,171 @@
+// Request flow for extract-deal. Everything outside this file comes in through `Backend`, so the
+// flow can be tested with fakes (tests/extract-handler.test.ts); index.ts wires the real clients.
+import {
+  HttpError,
+  MAX_IMAGE_BYTES,
+  buildModelRequest,
+  localDate,
+  nightDate,
+  parseInput,
+  readToolCall,
+  sanitiseExtraction,
+  sniffImageType,
+  toBase64,
+  toDealRow,
+} from './extract.ts';
+import type { DealRow, ModelMessage, ModelRequest, PosterImage } from './extract.ts';
+
+export type City = { id: string; name: string; timezone: string };
+export type Venue = { id: string; name: string; city_id: string };
+export type VenueMatch = { venue_id: string; venue_name: string; similarity: number };
+
+export interface Backend {
+  /** The user id for a valid access token (anonymous sign-ins included), else null. */
+  userIdForToken(token: string): Promise<string | null>;
+  getCity(id: string): Promise<City | null>;
+  getVenue(id: string): Promise<Venue | null>;
+  /** Applies the rate limit and records the job. Throws HttpError(429) when over the limit. */
+  claimJob(userId: string, imagePath: string | null): Promise<string>;
+  /** Poster bytes from the private bucket (service role), or null if there is no such file. */
+  downloadPoster(path: string): Promise<Uint8Array | null>;
+  matchVenue(cityId: string, name: string): Promise<VenueMatch | null>;
+  insertDrafts(rows: DealRow[]): Promise<Record<string, unknown>[]>;
+  finishJob(jobId: string, status: 'succeeded' | 'failed', raw: unknown): Promise<void>;
+  /** Calls the model. API failures come back as HttpError. */
+  callModel(request: ModelRequest): Promise<ModelMessage>;
+}
+
+export type HandlerConfig = { model: string; apiKeyConfigured: boolean; now?: () => Date };
+
+export const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', ...headers },
+  });
+
+export async function handleRequest(req: Request, backend: Backend, config: HandlerConfig): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method !== 'POST') return json(405, { error: 'Use POST' });
+
+  const job: { id: string | null } = { id: null };
+  try {
+    return json(200, await extract(req, backend, config, job));
+  } catch (error) {
+    const failure = error instanceof HttpError ? error : new HttpError(500, 'Something went wrong. Try again.');
+    if (failure.status >= 500) console.error('extract-deal failed:', error);
+    if (job.id) {
+      await backend
+        .finishJob(job.id, 'failed', { error: failure.message, status: failure.status })
+        .catch((e) => console.error('could not record the failed job:', e));
+    }
+    return json(failure.status, { error: failure.message }, failure.headers);
+  }
+}
+
+async function extract(req: Request, backend: Backend, config: HandlerConfig, job: { id: string | null }) {
+  // 1. Who is calling? Any signed-in user, including anonymous sign-ins.
+  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1];
+  if (!token) throw new HttpError(401, 'Sign in first (send Authorization: Bearer <access token>).');
+  const userId = await backend.userIdForToken(token);
+  if (!userId) throw new HttpError(401, 'Your session is invalid or has expired. Sign in again.');
+
+  // 2. What do they want?
+  const raw = await req.text();
+  if (raw.length > 20_000) throw new HttpError(413, 'Request body too large.');
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'Body must be JSON.');
+  }
+  const input = parseInput(body, userId);
+  const city = await backend.getCity(input.city_id);
+  if (!city) throw new HttpError(404, `Unknown city: ${input.city_id}`);
+  const chosenVenue = input.venue_id ? await backend.getVenue(input.venue_id) : null;
+  if (input.venue_id && (!chosenVenue || chosenVenue.city_id !== city.id)) {
+    throw new HttpError(404, 'venue_id is not a venue in this city.');
+  }
+  if (!config.apiKeyConfigured) throw new HttpError(503, 'Poster reading is not set up on the server yet.');
+
+  // 3. Rate limit (20 per user per hour). Every call from here on counts.
+  job.id = await backend.claimJob(userId, input.image_path);
+  const jobId = job.id;
+
+  // 4. The poster, read with the service role from the private bucket.
+  let image: PosterImage | null = null;
+  if (input.image_path) {
+    const bytes = await backend.downloadPoster(input.image_path);
+    if (!bytes) throw new HttpError(404, 'Poster not found. Upload it to the posters bucket first.');
+    if (bytes.length > MAX_IMAGE_BYTES) {
+      throw new HttpError(413, 'Image too large: 5 MB max. Downscale to about 1600 px on the long edge.');
+    }
+    const mediaType = sniffImageType(bytes);
+    if (!mediaType) throw new HttpError(415, 'Unsupported image: send a JPEG, PNG or WebP.');
+    image = { mediaType, data: toBase64(bytes) };
+  }
+
+  // 5. The model. Poster and post text go in as untrusted data; a strict tool shapes the answer.
+  const now = (config.now ?? (() => new Date()))();
+  const night = nightDate(city.timezone, now);
+  const message = await backend.callModel(
+    buildModelRequest({
+      model: config.model,
+      cityName: city.name,
+      today: localDate(city.timezone, now),
+      image,
+      postText: input.post_text,
+    }),
+  );
+  const toolInput = readToolCall(message);
+  const extraction = sanitiseExtraction(toolInput, { postText: input.post_text, nightDate: night });
+
+  // 6. Which venue is it?
+  let venueMatch: VenueMatch | null = chosenVenue
+    ? { venue_id: chosenVenue.id, venue_name: chosenVenue.name, similarity: 1 }
+    : null;
+  if (!venueMatch && extraction.venueName) venueMatch = await backend.matchVenue(city.id, extraction.venueName);
+  const warnings = [...extraction.warnings];
+  if (!venueMatch && extraction.deals.length > 0) {
+    warnings.push(
+      extraction.venueName
+        ? `No venue in ${city.name} matches "${extraction.venueName}". An admin needs to create it and set venue_id on these drafts.`
+        : 'The venue name could not be read. An admin needs to set venue_id on these drafts.',
+    );
+  }
+
+  // 7. Drafts: always status 'draft', owned by the caller, linked to this job.
+  const rows = extraction.deals.map((deal) =>
+    toDealRow(deal, { venueId: venueMatch?.venue_id ?? null, userId, imagePath: input.image_path, jobId, nightDate: night }),
+  );
+  const inserted = rows.length > 0 ? await backend.insertDrafts(rows) : [];
+  const drafts = inserted.map((row, i) => ({
+    ...row,
+    confidence: extraction.deals[i]?.confidence ?? null,
+    conditions: extraction.deals[i]?.conditions ?? null,
+  }));
+
+  await backend.finishJob(jobId, 'succeeded', {
+    model: message.model,
+    stop_reason: message.stop_reason,
+    usage: message.usage,
+    output: toolInput,
+    warnings,
+    venue_match: venueMatch,
+    draft_ids: inserted.map((row) => row.id),
+  });
+
+  return {
+    job_id: jobId,
+    venue_name: extraction.venueName,
+    venue_match: venueMatch,
+    drafts,
+    notes: extraction.notes,
+    warnings,
+  };
+}

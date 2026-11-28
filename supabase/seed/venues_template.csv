@@ -1,0 +1,4 @@
+city_id,name,slug,area,address,lat,lng,instagram_handle,website
+# One venue per line. Lines starting with # are skipped. Only city_id and name are required;
+# slug is made from the name if left empty. Quote any value that contains a comma. Example:
+# newcastle,Example Bar,,Town,"1 Example Street, Newcastle NE1 1AA",54.9738,-1.6131,examplebar,https://example.com

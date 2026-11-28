@@ -14,6 +14,7 @@ import {
   toDealRow,
 } from './extract.ts';
 import type { DealRow, ModelMessage, ModelRequest, PosterImage } from './extract.ts';
+import { CORS_HEADERS, bearerToken, json, readJson } from '../_shared/common.ts';
 
 export type City = { id: string; name: string; timezone: string };
 export type Venue = { id: string; name: string; city_id: string };
@@ -37,18 +38,6 @@ export interface Backend {
 
 export type HandlerConfig = { model: string; apiKeyConfigured: boolean; now?: () => Date };
 
-export const CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json', ...headers },
-  });
-
 export async function handleRequest(req: Request, backend: Backend, config: HandlerConfig): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   if (req.method !== 'POST') return json(405, { error: 'Use POST' });
@@ -70,21 +59,13 @@ export async function handleRequest(req: Request, backend: Backend, config: Hand
 
 async function extract(req: Request, backend: Backend, config: HandlerConfig, job: { id: string | null }) {
   // 1. Who is calling? Any signed-in user, including anonymous sign-ins.
-  const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1];
+  const token = bearerToken(req);
   if (!token) throw new HttpError(401, 'Sign in first (send Authorization: Bearer <access token>).');
   const userId = await backend.userIdForToken(token);
   if (!userId) throw new HttpError(401, 'Your session is invalid or has expired. Sign in again.');
 
   // 2. What do they want?
-  const raw = await req.text();
-  if (raw.length > 20_000) throw new HttpError(413, 'Request body too large.');
-  let body: unknown;
-  try {
-    body = JSON.parse(raw);
-  } catch {
-    throw new HttpError(400, 'Body must be JSON.');
-  }
-  const input = parseInput(body, userId);
+  const input = parseInput(await readJson(req), userId);
   const city = await backend.getCity(input.city_id);
   if (!city) throw new HttpError(404, `Unknown city: ${input.city_id}`);
   const chosenVenue = input.venue_id ? await backend.getVenue(input.venue_id) : null;

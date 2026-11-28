@@ -4,44 +4,17 @@
 //
 // Secrets (supabase secrets set ...): ANTHROPIC_API_KEY, CLAUDE_MODEL (optional).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
-import Anthropic from '@anthropic-ai/sdk';
-import { createClient } from '@supabase/supabase-js';
 import { DEFAULT_MODEL, HttpError } from './extract.ts';
 import { handleRequest } from './handler.ts';
 import type { Backend, VenueMatch } from './handler.ts';
+import { anthropicFromEnv, modelError, modelName } from '../_shared/anthropic.ts';
+import { serviceClient, userIdForToken } from '../_shared/supabase.ts';
 
-const env = (name: string) => Deno.env.get(name) ?? '';
-
-const supabase = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
-  auth: { persistSession: false, autoRefreshToken: false },
-});
-
-const apiKey = env('ANTHROPIC_API_KEY');
-const anthropic = apiKey ? new Anthropic({ apiKey, timeout: 50_000, maxRetries: 1 }) : null;
-
-function modelError(error: unknown): HttpError {
-  console.error('Anthropic API error:', error);
-  if (error instanceof Anthropic.RateLimitError) {
-    return new HttpError(503, 'The AI service is busy. Try again in a minute.', { 'Retry-After': '60' });
-  }
-  if (error instanceof Anthropic.APIConnectionTimeoutError) {
-    return new HttpError(504, 'The AI service took too long. Try again.');
-  }
-  if (error instanceof Anthropic.BadRequestError) {
-    return new HttpError(422, 'The AI service could not read this. Try a clearer or smaller photo.');
-  }
-  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
-    return new HttpError(503, 'Poster reading is misconfigured on the server.');
-  }
-  if (error instanceof Anthropic.APIError) return new HttpError(502, 'The AI service had a problem. Try again.');
-  return new HttpError(502, 'Could not reach the AI service. Try again.');
-}
+const supabase = serviceClient();
+const anthropic = anthropicFromEnv();
 
 const backend: Backend = {
-  async userIdForToken(token) {
-    const { data, error } = await supabase.auth.getUser(token);
-    return error || !data.user ? null : data.user.id;
-  },
+  userIdForToken: (token) => userIdForToken(supabase, token),
 
   async getCity(id) {
     const { data, error } = await supabase.from('cities').select('id, name, timezone').eq('id', id).maybeSingle();
@@ -96,14 +69,14 @@ const backend: Backend = {
     try {
       return await anthropic.beta.messages.create(request);
     } catch (error) {
-      throw modelError(error);
+      throw modelError(error, 'The AI service could not read this. Try a clearer or smaller photo.');
     }
   },
 };
 
 Deno.serve((req) =>
   handleRequest(req, backend, {
-    model: env('CLAUDE_MODEL') || DEFAULT_MODEL,
+    model: modelName(DEFAULT_MODEL),
     apiKeyConfigured: anthropic !== null,
   }),
 );

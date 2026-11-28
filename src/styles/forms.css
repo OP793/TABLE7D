@@ -3,7 +3,7 @@
 .draft {
   display: grid;
   gap: 10px;
-  padding: 14px;
+  padding: 16px;
   border-radius: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -21,12 +21,12 @@
 
 .draft__title {
   font-size: 1.1rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .draft__price {
   color: var(--accent);
-  font-weight: 900;
+  font-weight: 600;
   font-size: 1.2rem;
 }
 
@@ -40,7 +40,7 @@
 
 .draft__fields dt {
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .draft__fields dd {
@@ -54,7 +54,7 @@
 
 .draft__confidence--low {
   color: #ffd98a;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .draft__flags {
@@ -67,7 +67,7 @@
 
 .draft__flags ul {
   margin: 6px 0 0;
-  padding-left: 18px;
+  padding-left: 20px;
 }
 
 /* Admin ------------------------------------------------------------------- */
@@ -79,7 +79,7 @@
 
 .review-queue {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .review-queue__bar {
@@ -115,7 +115,7 @@
 
 .review__source {
   margin: 0;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-left: 3px solid var(--accent);
   background: var(--surface-2);
   border-radius: 0 10px 10px 0;
@@ -143,7 +143,7 @@
 
 .create-venue {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .location-picker {
@@ -176,7 +176,7 @@
 
 .create-venue__fields {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   align-content: start;
 }
 

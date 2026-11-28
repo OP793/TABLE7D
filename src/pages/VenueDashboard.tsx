@@ -213,7 +213,7 @@ function Dashboard({ venues }: { venues: Venue[] }) {
           {busy && <p className="notice">Checking…</p>}
           {result?.ok && (
             <p className="redeem__ok" role="status">
-              <span aria-hidden="true">✓</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
               <span>
                 <strong>Code accepted</strong>
                 {result.dealTitle}
@@ -222,7 +222,7 @@ function Dashboard({ venues }: { venues: Venue[] }) {
           )}
           {result && !result.ok && (
             <p className="redeem__fail" role="alert">
-              <span aria-hidden="true">✗</span>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
               <span>
                 <strong>Not accepted</strong>
                 {result.message}

@@ -9,7 +9,7 @@
 /* Venue dashboard --------------------------------------------------------- */
 
 .venue {
-  gap: 14px;
+  gap: 16px;
 }
 
 .venue__header {
@@ -22,25 +22,23 @@
 .venue__eyebrow {
   color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
 }
 
 .venue__name {
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 500;
 }
 
 .venue__picker {
   margin-top: 4px;
-  font-weight: 800;
+  font-weight: 500;
   font-size: 1.1rem;
 }
 
 .counter {
   text-align: center;
-  padding: 14px 16px 10px;
+  padding: 16px 16px 10px;
 }
 
 .counter__label {
@@ -49,7 +47,7 @@
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .counter__status {
@@ -67,7 +65,7 @@
 
 .counter__value {
   font-size: 5.5rem;
-  font-weight: 900;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   margin-top: 4px;
@@ -83,9 +81,7 @@
     color: var(--text);
   }
   15% {
-    transform: scale(1.35);
     color: var(--accent-2);
-    text-shadow: 0 0 32px rgba(201, 181, 255, 0.8);
   }
   100% {
     transform: scale(1);
@@ -111,16 +107,16 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: 12px;
   font-size: 1rem;
 }
 
-.redeem__ok span:first-child,
-.redeem__fail span:first-child {
-  font-size: 2rem;
-  font-weight: 900;
-  line-height: 1;
+.redeem__ok svg,
+.redeem__fail svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
 }
 
 .redeem__ok strong,
@@ -130,9 +126,9 @@
 }
 
 .redeem__ok {
-  background: #0f2e1d;
+  background: #13261b;
   color: var(--success);
-  border: 2px solid var(--success);
+  border: 1px solid var(--success);
 }
 
 .redeem__fail {
@@ -163,7 +159,7 @@
   align-items: center;
   justify-content: center;
   font-size: 2.2rem;
-  font-weight: 900;
+  font-weight: 500;
 }
 
 .keypad__digit--filled {
@@ -182,7 +178,7 @@
   border: 1px solid var(--border);
   background: var(--surface-2);
   font-size: 1.6rem;
-  font-weight: 800;
+  font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -222,7 +218,7 @@
 
 .stats__table th,
 .stats__table td {
-  padding: 9px 10px;
+  padding: 8px 10px;
   text-align: right;
   border-bottom: 1px solid var(--border);
 }
@@ -235,16 +231,16 @@
 .stats__table thead th {
   color: var(--muted);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .stats__tonight {
-  background: rgba(201, 181, 255, 0.08);
+  background: rgba(240, 180, 64, 0.08);
 }
 
 .stats__table tfoot th,
 .stats__table tfoot td {
-  font-weight: 800;
+  font-weight: 600;
   border-bottom: none;
 }
 
@@ -278,5 +274,5 @@
 }
 
 .keypad__key:hover:not(:disabled) {
-  background: #2c2342;
+  background: #26262b;
 }

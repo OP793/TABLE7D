@@ -24,14 +24,14 @@
   gap: 12px;
   height: calc(var(--app-bar-h) + var(--safe-top));
   padding: var(--safe-top) var(--gutter) 0;
-  background: rgba(12, 9, 18, 0.92);
+  background: rgba(14, 14, 16, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
 
 .app-bar__brand {
   font-size: 1.08rem;
-  gap: 9px;
+  gap: 8px;
 }
 
 .app-bar .city-select select {
@@ -51,7 +51,7 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 6px 4px calc(6px + var(--safe-bottom));
-  background: rgba(12, 9, 18, 0.96);
+  background: rgba(14, 14, 16, 0.96);
   border-top: 1px solid var(--border);
   backdrop-filter: blur(12px);
 }
@@ -65,7 +65,7 @@
   min-height: 52px;
   color: var(--muted);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -103,7 +103,7 @@
 
 .me__account {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
 .me__label {
@@ -112,7 +112,7 @@
 }
 
 .me__email {
-  font-weight: 800;
+  font-weight: 500;
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
@@ -134,9 +134,9 @@
   align-items: center;
   gap: 10px;
   min-height: 56px;
-  padding: 0 14px 0 18px;
+  padding: 0 16px 0 20px;
   color: var(--text);
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
 }
 

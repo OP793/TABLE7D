@@ -1,25 +1,27 @@
 :root {
-  --bg: #0c0912;
-  --surface: #161120;
-  --surface-2: #201930;
-  --border: #31274a;
-  --text: #f6f3fb;
-  --muted: #b6abcb;
-  --accent: #ffffff;
-  --accent-ink: #0c0912;
-  --live: #3ee08f;
-  --live-ink: #04210f;
-  --danger: #ff7a7a;
-  --danger-bg: #3a1717;
-  --success: #3ee08f;
-  --featured: #c9b5ff;
-  --accent-2: #c9b5ff;
-  --accent-2-soft: rgba(201, 181, 255, 0.12);
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface-2: #202024;
+  --border: #2a2a2f;
+  --text: #f2f1ee;
+  --muted: #a3a19c;
+  --accent: #f2f1ee;
+  --accent-ink: #0e0e10;
+  --live: #f0b440;
+  --live-ink: #1f1503;
+  --danger: #ef7d72;
+  --danger-bg: #33201d;
+  --success: #5cc08a;
+  --featured: #f0b440;
+  --accent-2: #f0b440;
+  --accent-2-soft: rgba(240, 180, 64, 0.12);
   --radius: 14px;
   --page-max: 1200px;
   --header-h: 68px;
   --gutter: 32px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --font-figures: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   color-scheme: dark;
@@ -109,7 +111,7 @@ textarea {
 }
 
 .demo-banner {
-  background: #251a3d;
+  background: #222226;
   color: var(--featured);
   font-size: 0.82rem;
   text-align: center;
@@ -140,7 +142,7 @@ textarea {
 
 .page__title {
   font-size: clamp(1.7rem, 2.6vw, 2.3rem);
-  font-weight: 850;
+  font-weight: 600;
   letter-spacing: -0.015em;
 }
 
@@ -163,7 +165,7 @@ textarea {
   position: sticky;
   top: 0;
   z-index: 1000;
-  background: rgba(12, 9, 18, 0.92);
+  background: rgba(14, 14, 16, 0.92);
   border-bottom: 1px solid var(--border);
   backdrop-filter: blur(10px);
 }
@@ -183,9 +185,8 @@ textarea {
   align-items: center;
   gap: 10px;
   color: var(--text);
-  font-weight: 900;
+  font-weight: 600;
   font-size: 1.15rem;
-  letter-spacing: 0.01em;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -197,10 +198,10 @@ textarea {
 }
 
 .site-nav a {
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 10px;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
   transition: color 0.15s ease, background 0.15s ease;
@@ -225,18 +226,18 @@ textarea {
 
 .city-select select {
   min-height: 38px;
-  padding: 0 34px 0 14px;
+  padding: 0 32px 0 16px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f6f3fb' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
   color: var(--text);
-  font-weight: 700;
+  font-weight: 500;
   appearance: none;
   cursor: pointer;
 }
 
 .city-select select:hover {
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .account-link {
@@ -254,7 +255,7 @@ textarea {
 
 .site-footer {
   border-top: 1px solid var(--border);
-  background: #08060d;
+  background: #0a0a0b;
   margin-top: 24px;
   padding: 24px var(--gutter) calc(24px + var(--safe-bottom));
   text-align: center;
@@ -276,7 +277,7 @@ textarea {
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface-2);
-  font-weight: 700;
+  font-weight: 500;
   text-decoration: none;
   color: var(--text);
   cursor: pointer;
@@ -285,8 +286,8 @@ textarea {
 }
 
 .btn:hover:not(:disabled) {
-  border-color: #54457a;
-  background: #251a3d;
+  border-color: #3d3d44;
+  background: #222226;
 }
 
 .btn:active:not(:disabled) {
@@ -305,8 +306,8 @@ textarea {
 }
 
 .btn--primary:hover:not(:disabled) {
-  background: #e9e1ff;
-  border-color: #e9e1ff;
+  background: #ffffff;
+  border-color: #ffffff;
 }
 
 .btn--ghost {
@@ -331,7 +332,7 @@ textarea {
 }
 
 .btn--danger:hover:not(:disabled) {
-  background: #4a1d1d;
+  background: #3f2421;
   border-color: var(--danger);
 }
 
@@ -347,7 +348,7 @@ textarea {
 
 .btn--small {
   min-height: 38px;
-  padding: 0 14px;
+  padding: 0 16px;
   font-size: 0.9rem;
 }
 
@@ -373,12 +374,12 @@ textarea {
   display: inline-flex;
   align-items: center;
   min-height: 38px;
-  padding: 0 15px;
+  padding: 0 16px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.93rem;
   cursor: pointer;
   white-space: nowrap;
@@ -386,7 +387,7 @@ textarea {
 }
 
 .chip:hover:not([aria-pressed='true']):not(:disabled) {
-  border-color: #54457a;
+  border-color: #3d3d44;
   background: var(--surface-2);
 }
 
@@ -418,17 +419,17 @@ textarea {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 3px;
+  padding: 4px;
 }
 
 .segmented button {
   min-height: 38px;
   min-width: 64px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: none;
   border-radius: 9px;
   background: transparent;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   color: var(--muted);
 }
@@ -448,17 +449,16 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-weight: 500;
   white-space: nowrap;
 }
 
 .badge--live {
-  background: var(--live);
-  color: var(--live-ink);
+  background: rgba(240, 180, 64, 0.1);
+  color: var(--live);
 }
 
 .badge--live::before {
@@ -467,7 +467,7 @@ textarea {
   height: 7px;
   border-radius: 50%;
   background: currentColor;
-  animation: blink 1.6s ease-in-out infinite;
+  animation: blink 2.4s var(--ease) infinite;
 }
 
 .badge--featured {
@@ -482,7 +482,7 @@ textarea {
 
 @keyframes blink {
   50% {
-    opacity: 0.25;
+    opacity: 0.45;
   }
 }
 
@@ -496,7 +496,7 @@ textarea {
 
 .field label,
 .field__label {
-  font-weight: 700;
+  font-weight: 500;
   font-size: 0.95rem;
 }
 
@@ -505,7 +505,7 @@ textarea {
 .select {
   width: 100%;
   min-height: 46px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -515,12 +515,12 @@ textarea {
 .input:hover,
 .textarea:hover,
 .select:hover {
-  border-color: #54457a;
+  border-color: #3d3d44;
 }
 
 .input--big {
   min-height: 60px;
-  padding: 14px 18px;
+  padding: 16px 20px;
   font-size: 1.15rem;
   border-radius: 14px;
 }
@@ -539,7 +539,7 @@ textarea {
 
 .notice {
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   background: var(--surface-2);
   color: var(--muted);
   font-size: 0.92rem;
@@ -569,7 +569,7 @@ textarea {
 
 .section-title {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .prototype-note {
@@ -592,7 +592,7 @@ textarea {
 .state__title {
   color: var(--text);
   font-size: 1.15rem;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .skeleton {
@@ -630,7 +630,7 @@ textarea {
   padding: 32px var(--gutter);
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 30%, #1d1530 0%, var(--bg) 65%);
+  background: var(--bg);
 }
 
 .gate__panel {
@@ -643,22 +643,20 @@ textarea {
   border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
 }
 
 .gate__brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-weight: 900;
+  font-weight: 600;
   font-size: 1.15rem;
   color: var(--accent);
-  letter-spacing: 0.02em;
 }
 
 .gate__question {
   font-size: clamp(1.6rem, 3vw, 2rem);
-  font-weight: 850;
+  font-weight: 600;
 }
 
 .gate__buttons {

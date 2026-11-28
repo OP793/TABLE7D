@@ -335,7 +335,7 @@ Response 200 (about 5 to 20 seconds):
 {
   "crawl": {
     "id": "c1a0…",
-    "title": "Town to the Quayside",
+    "title": "City Centre to the Quayside",
     "summary": "Three easy stops, finishing by the river.",
     "night_date": "2026-11-28",
     "generated_by": "ai",
@@ -345,7 +345,7 @@ Response 200 (about 5 to 20 seconds):
         "order": 1,
         "venue_id": "0d000000-0000-4000-8000-000000000001",
         "venue_name": "The Placeholder Arms",
-        "area": "Town",
+        "area": "City Centre",
         "lat": 54.9741,
         "lng": -1.6147,
         "deal_id": "…",

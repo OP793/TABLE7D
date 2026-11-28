@@ -42,6 +42,11 @@ test('seed covers every night of the week', async () => {
   assert.deepEqual(rows.map((r) => r.day), [1, 2, 3, 4, 5, 6, 7]);
 });
 
+test("seed areas use the front end's names (its area chips include City Centre, not Town)", async () => {
+  const { rows } = await db.query<{ area: string }>('select distinct area from public.venues where is_demo order by 1');
+  assert.deepEqual(rows.map((r) => r.area), ['City Centre', 'Jesmond', 'Ouseburn', 'Quayside']);
+});
+
 test('seed is safe to re-run', async () => {
   await db.exec((await import('node:fs')).readFileSync('supabase/seed.sql', 'utf8'));
   const { rows } = await db.query<{ n: number }>('select count(*)::int as n from public.deals');

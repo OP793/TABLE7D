@@ -10,8 +10,8 @@ on conflict (id) do update
       centre_lat = excluded.centre_lat, centre_lng = excluded.centre_lng;
 
 insert into public.venues (id, city_id, name, slug, area, address, lat, lng, is_demo) values
-  ('0d000000-0000-4000-8000-000000000001', 'newcastle', 'The Placeholder Arms', 'the-placeholder-arms', 'Town',     'Demo venue (fictional), Town',     54.9741, -1.6147, true),
-  ('0d000000-0000-4000-8000-000000000002', 'newcastle', 'Lorem Ipsum Lounge',   'lorem-ipsum-lounge',   'Town',     'Demo venue (fictional), Town',     54.9706, -1.6159, true),
+  ('0d000000-0000-4000-8000-000000000001', 'newcastle', 'The Placeholder Arms', 'the-placeholder-arms', 'City Centre', 'Demo venue (fictional), City Centre',54.9741, -1.6147, true),
+  ('0d000000-0000-4000-8000-000000000002', 'newcastle', 'Lorem Ipsum Lounge',   'lorem-ipsum-lounge',   'City Centre', 'Demo venue (fictional), City Centre',54.9706, -1.6159, true),
   ('0d000000-0000-4000-8000-000000000003', 'newcastle', 'The Test Pattern',     'the-test-pattern',     'Jesmond',  'Demo venue (fictional), Jesmond',  54.9868, -1.6063, true),
   ('0d000000-0000-4000-8000-000000000004', 'newcastle', 'Sandbox Social',       'sandbox-social',       'Jesmond',  'Demo venue (fictional), Jesmond',  54.9893, -1.6041, true),
   ('0d000000-0000-4000-8000-000000000005', 'newcastle', 'The Dummy Data Tap',   'the-dummy-data-tap',   'Ouseburn', 'Demo venue (fictional), Ouseburn', 54.9727, -1.5897, true),

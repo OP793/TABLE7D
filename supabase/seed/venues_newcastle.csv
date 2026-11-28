@@ -1,0 +1,10 @@
+city_id,name,slug,area,address,lat,lng,instagram_handle,website
+# Real Newcastle venues, checked against their own websites on 2026-11-28.
+# Import: npm run import:venues -- supabase/seed/venues_newcastle.csv
+newcastle,Be At One Newcastle,be-at-one-newcastle,City Centre,"39-47 Westgate Road, Newcastle upon Tyne NE1 5SG",54.96971,-1.61575,,https://www.beatone.co.uk/bars/newcastle
+newcastle,Slug and Lettuce Newcastle Central,slug-and-lettuce-newcastle-central,City Centre,"30 Grainger Street, Newcastle upon Tyne NE1 5JG",54.97058,-1.61545,,https://www.slugandlettuce.co.uk/bars/central-newcastle
+newcastle,Revolution Newcastle,revolution-newcastle,City Centre,"28 Collingwood Street, Newcastle upon Tyne",54.96982,-1.61408,,https://www.revolution-bars.co.uk/bar/newcastle/
+newcastle,MOJO Newcastle,mojo-newcastle,City Centre,"The Gate, Newgate Street, Newcastle upon Tyne NE1 5TG",54.97243,-1.61818,,https://www.thegatenewcastle.co.uk/whats-on/student-offers-at-the-gate
+newcastle,The WonderBar,the-wonderbar,City Centre,"The Gate, Newgate Street, Newcastle upon Tyne NE1 5TG",54.97256,-1.61781,,https://www.thegatenewcastle.co.uk/whats-on/student-offers-at-the-gate
+newcastle,Jam Jar,jam-jar,Jesmond,"88 Osborne Road, Jesmond, Newcastle upon Tyne NE2 2AP",54.99189,-1.60352,,
+newcastle,Spy Bar,spy-bar,Jesmond,"82-86 Osborne Road, Jesmond, Newcastle upon Tyne NE2 2AP",54.99164,-1.60364,,https://spybarjesmond.co.uk/

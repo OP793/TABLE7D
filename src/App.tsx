@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AgeGate } from './components/AgeGate'
+import { AppBar, TabBar } from './components/PhoneChrome'
 import { SiteFooter, SiteHeader } from './components/SiteChrome'
 import { Loading } from './components/States'
 import { CityProvider } from './lib/city'
 import { CONFIG_ERROR, USE_MOCKS } from './lib/config'
+import { PHONE, useMediaQuery } from './lib/hooks'
 import { getAgeAnswer, getWelcomed, setAgeAnswer, type AgeAnswer } from './lib/storage'
 import NotFound from './pages/NotFound'
 import Tonight from './pages/Tonight'
@@ -18,6 +20,7 @@ const PubCrawl = lazy(() => import('./pages/PubCrawl'))
 const SharedCrawl = lazy(() => import('./pages/SharedCrawl'))
 const VenueDashboard = lazy(() => import('./pages/VenueDashboard'))
 const Admin = lazy(() => import('./pages/Admin'))
+const Me = lazy(() => import('./pages/Me'))
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, 'Tonight'],
@@ -30,6 +33,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/crawl/, 'Pub crawl'],
   [/^\/venue/, 'Venue'],
   [/^\/admin/, 'Admin'],
+  [/^\/me/, 'Me'],
 ]
 
 /** The check-in code is shown full screen, without the site header and footer. */
@@ -46,6 +50,8 @@ function Home() {
 function Shell() {
   const { pathname, hash } = useLocation()
   const bare = isBare(pathname)
+  // Phones get an app layout (top bar + bottom tabs); computers keep the header and footer.
+  const phone = useMediaQuery(PHONE)
 
   // Start each page at the top (or at #section), with a clear tab title.
   useEffect(() => {
@@ -57,10 +63,10 @@ function Shell() {
   }, [pathname, hash])
 
   return (
-    <div className={bare ? 'site site--bare' : 'site'}>
+    <div className={bare ? 'site site--bare' : phone ? 'site site--phone' : 'site'}>
       {USE_MOCKS && !bare && <div className="demo-banner">Demo data: not real deals</div>}
       {CONFIG_ERROR && <div className="notice notice--error">{CONFIG_ERROR}</div>}
-      {!bare && <SiteHeader />}
+      {!bare && (phone ? <AppBar /> : <SiteHeader />)}
       <main className="site__main">
         <Suspense fallback={<Loading />}>
           <Routes>
@@ -78,11 +84,12 @@ function Shell() {
             <Route path="/crawl/shared/:id" element={<SharedCrawl />} />
             <Route path="/venue" element={<VenueDashboard />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/me" element={<Me />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </main>
-      {!bare && <SiteFooter />}
+      {!bare && (phone ? <TabBar /> : <SiteFooter />)}
     </div>
   )
 }

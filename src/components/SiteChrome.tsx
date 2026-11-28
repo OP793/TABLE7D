@@ -36,7 +36,7 @@ function Brand() {
   )
 }
 
-function CitySelect() {
+export function CitySelect() {
   const { city, setCity } = useCity()
   return (
     <label className="city-select">

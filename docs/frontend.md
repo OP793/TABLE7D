@@ -38,6 +38,9 @@ Two browser tabs on the same address share one login. To try student and staff s
 | `/societies` | everyone | Upcoming society events with a search box; register a society; post events | `upcoming_events`, `register_society`, `society_members`, `society_events` |
 | `/venue` | staff | Keypad, live check-in counter, 14-night stats | `venue_staff`, `redeem_checkin`, `venue_stats`, Realtime `checkin_events` |
 | `/admin` | admins | Review queue (set a venue, approve, approve anyway, reject), add a venue | `deals`, `approve_deal`, `reject_deal`, `venues`, posters bucket |
+| `/me` | everyone | The phone's Me tab: log in or out, venue and admin links, drinkaware | auth |
+
+**Phones (under 760px)** get an app layout instead of the site header and footer: a top bar (brand + city) and bottom tabs (Tonight, This week, Pub crawl, Societies, Me). `src/components/PhoneChrome.tsx`, `src/pages/Me.tsx`, `src/styles/phone.css`; `App.tsx` switches with `useMediaQuery(PHONE)`. Computers are unchanged.
 
 `/saved` and `/about` were removed; old links to them go to Tonight, and `/friends` goes to `/societies`. The footer has the drinkaware link and a venue log-in link.
 

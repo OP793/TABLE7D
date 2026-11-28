@@ -92,6 +92,9 @@ export function useMediaQuery(query: string): boolean {
 /** Wide screens get side-by-side layouts. Keep in sync with the CSS breakpoint. */
 export const WIDE = '(min-width: 960px)'
 
+/** Phones get the app layout: a top bar and bottom tabs instead of the site header and footer. */
+export const PHONE = '(max-width: 759px)'
+
 /** Re-render every `ms` milliseconds (for countdowns and "live now"). */
 export function useNow(ms = 1000): Date {
   const [now, setNow] = useState(() => new Date())

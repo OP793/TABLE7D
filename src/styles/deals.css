@@ -1,0 +1,341 @@
+.tonight {
+  gap: 12px;
+}
+
+/* Toolbar ----------------------------------------------------------------- */
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.near-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+}
+
+.chip__count {
+  margin-left: 6px;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.tonight__count {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin-bottom: -6px;
+}
+
+.tonight__live {
+  color: var(--live);
+  font-weight: 700;
+}
+
+/* Deal card --------------------------------------------------------------- */
+
+.deal-list {
+  display: grid;
+  gap: 12px;
+}
+
+.deal-list__footnote {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  padding-top: 4px;
+}
+
+.deal-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.08s ease;
+}
+
+.deal-card:active {
+  transform: scale(0.99);
+  background: var(--surface-2);
+}
+
+.deal-card--featured {
+  border-color: rgba(196, 176, 255, 0.55);
+}
+
+.deal-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.deal-card__venue {
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deal-card__badges {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}
+
+.deal-card__main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.deal-card__title {
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.deal-card__price {
+  flex: none;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1.1;
+}
+
+.deal-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.deal-card__confirmed {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.deal-card__confirmed--stale {
+  color: #ffd98a;
+}
+
+/* Map --------------------------------------------------------------------- */
+
+.deals-map {
+  height: calc(100dvh - 400px);
+  min-height: 300px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #1b1e24;
+  isolation: isolate;
+}
+
+.deals-map--compact {
+  height: 180px;
+  min-height: 0;
+}
+
+.deals-map .leaflet-container {
+  background: #1b1e24;
+  font-family: var(--font);
+}
+
+/* OSM tiles are light; invert them for a dark map. */
+.deals-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+
+.deals-map .leaflet-container .leaflet-control-attribution {
+  background: rgba(14, 16, 20, 0.85);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.deals-map .leaflet-container .leaflet-control-attribution a {
+  color: var(--text);
+}
+
+.deals-map .leaflet-container .leaflet-bar a {
+  background: var(--surface-2);
+  color: var(--text);
+  border-color: var(--border);
+  width: 36px;
+  height: 36px;
+  line-height: 36px;
+}
+
+.pin-wrap {
+  background: none;
+  border: none;
+}
+
+.pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 900;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  border: 2px solid #0e1014;
+}
+
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #0e1014;
+}
+
+.pin small {
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0.75;
+}
+
+.pin--live {
+  background: var(--live);
+  color: var(--live-ink);
+}
+
+.pin--featured {
+  border-color: var(--featured);
+}
+
+/* Popup */
+
+.deal-popup .leaflet-popup-content-wrapper {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+
+.deal-popup .leaflet-popup-tip {
+  background: var(--surface);
+}
+
+.deal-popup .leaflet-popup-content {
+  margin: 12px 14px;
+  width: min(260px, 70vw) !important;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.deal-popup__venue {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.deal-popup__area {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.deal-popup__deals {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.deal-popup__deal {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text) !important;
+  text-decoration: none;
+}
+
+.deal-popup__title {
+  font-weight: 700;
+}
+
+.deal-popup__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.deal-popup__meta strong {
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+.deal-popup__cta {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+/* Week strip -------------------------------------------------------------- */
+
+.night-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.night-strip__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 6px 0;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.night-strip__day[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.night-strip__name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.night-strip__day:first-child .night-strip__name {
+  text-transform: none;
+  font-size: 0.7rem;
+}
+
+.night-strip__date {
+  font-size: 1.15rem;
+  font-weight: 800;
+}

@@ -53,7 +53,6 @@ export function formatTime(time: string): string {
   const h = Math.floor(total / 60) % 24
   const m = total % 60
   if (h === 0 && m === 0) return 'midnight'
-  if (h === 12 && m === 0) return 'noon'
   const suffix = h < 12 ? 'am' : 'pm'
   const h12 = h % 12 === 0 ? 12 : h % 12
   return m === 0 ? `${h12}${suffix}` : `${h12}:${String(m).padStart(2, '0')}${suffix}`

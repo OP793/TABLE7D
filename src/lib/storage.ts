@@ -95,7 +95,7 @@ export function setCachedDeals(key: string, deals: DealRow[]): void {
 // Preferred view on Tonight -------------------------------------------------
 
 export function getViewMode(): 'map' | 'list' {
-  return read<string>(local, 'view', 'list') === 'map' ? 'map' : 'list'
+  return read<string>(local, 'view', 'map') === 'list' ? 'list' : 'map'
 }
 
 export function setViewMode(mode: 'map' | 'list'): void {

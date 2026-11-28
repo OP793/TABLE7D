@@ -2,11 +2,9 @@
 // turning the model's tool call into safe draft rows. No Deno APIs and no network, so it also
 // runs under Node for tests (tests/extract.test.ts).
 import type Anthropic from '@anthropic-ai/sdk';
-import { HttpError, isoDay, localDate, nightDate, weekdayName } from '../_shared/common.ts';
+import { DEFAULT_MODEL, HttpError, isoDay, localDate, nightDate, weekdayName } from '../_shared/common.ts';
 
-export { HttpError, localDate, nightDate, weekdayName };
-
-export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+export { DEFAULT_MODEL, HttpError, localDate, nightDate, weekdayName };
 /** Same as the posters bucket limit; well under the API's 10 MB (base64) per-image cap. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_POST_TEXT_CHARS = 5000;

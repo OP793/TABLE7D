@@ -80,6 +80,32 @@ export type Database = {
           { foreignKeyName: "confirmations_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
         ]
       }
+      crawl_requests: {
+        Row: {
+          created_at: string
+          id: string
+          raw_response: Json | null
+          status: Database["public"]["Enums"]["extraction_status"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          raw_response?: Json | null
+          status?: Database["public"]["Enums"]["extraction_status"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          raw_response?: Json | null
+          status?: Database["public"]["Enums"]["extraction_status"]
+          user_id?: string
+        }
+        Relationships: [
+          { foreignKeyName: "crawl_requests_user_id_fkey"; columns: ["user_id"]; isOneToOne: false; referencedRelation: "profiles"; referencedColumns: ["id"] },
+        ]
+      }
       deal_events: {
         Row: {
           created_at: string
@@ -472,11 +498,19 @@ export type Database = {
         Args: { p_deal_id: string; p_override?: boolean }
         Returns: Database["public"]["Tables"]["deals"]["Row"]
       }
+      claim_crawl_request: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
       claim_extraction_job: {
         Args: { p_image_path: string | null; p_user_id: string }
         Returns: string
       }
       confirm_18: { Args: never; Returns: string }
+      crawl_candidates: {
+        Args: { p_city: string; p_night: string }
+        Returns: Database["public"]["CompositeTypes"]["deal_listing"][]
+      }
       confirm_deal: {
         Args: { p_deal_id: string; p_still_on: boolean }
         Returns: { ended_votes: number; last_confirmed_at: string | null; status: DealStatus }[]

@@ -1,6 +1,9 @@
 // Shared by the edge functions. Plain TypeScript with no imports and no Deno APIs, so Node tests
 // load it too. Folders starting with "_" are not deployed as functions.
 
+/** Used when the CLAUDE_MODEL secret isn't set. */
+export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+
 /** An error whose message is safe to show to the caller. */
 export class HttpError extends Error {
   status: number;

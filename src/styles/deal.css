@@ -14,7 +14,7 @@
   background: none;
   border: none;
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 1rem;
   cursor: pointer;
 }
@@ -83,18 +83,18 @@
 }
 
 .deal__venue {
-  font-weight: 500;
+  font-weight: 800;
   font-size: 1.1rem;
 }
 
 .deal__venue span {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .deal__title {
   font-size: clamp(1.9rem, 3.4vw, 2.8rem);
-  font-weight: 600;
+  font-weight: 900;
   letter-spacing: -0.015em;
 }
 
@@ -105,14 +105,14 @@
 
 .deal__price {
   font-size: 2.6rem;
-  font-weight: 600;
+  font-weight: 900;
   color: var(--accent);
   line-height: 1;
 }
 
 .deal__when {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .deal__how {
@@ -134,7 +134,7 @@
 .deal__label {
   color: var(--muted);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 700;
   padding-top: 1px;
 }
 
@@ -161,7 +161,7 @@
 }
 
 .still-on__question {
-  font-weight: 600;
+  font-weight: 800;
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -184,7 +184,7 @@
 
 .still-on__thanks {
   color: var(--accent-2);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .deal__responsible {
@@ -245,7 +245,7 @@
 
 .checkin__venue {
   font-size: 1.4rem;
-  font-weight: 500;
+  font-weight: 900;
 }
 
 .checkin__title {
@@ -260,18 +260,21 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .checkin__label {
-  font-weight: 500;
+  font-weight: 700;
   color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   font-size: 0.85rem;
 }
 
 .checkin__code {
   font-size: clamp(5rem, 22vw, 10rem);
-  font-weight: 600;
+  font-weight: 900;
+  letter-spacing: 0.12em;
   margin-right: -0.12em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -293,7 +296,7 @@
 
 .checkin__done {
   font-size: 1.8rem;
-  font-weight: 500;
+  font-weight: 900;
 }
 
 .checkin__body .btn--block {

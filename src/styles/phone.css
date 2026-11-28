@@ -31,7 +31,7 @@
 
 .app-bar__brand {
   font-size: 1.08rem;
-  gap: 8px;
+  gap: 9px;
 }
 
 .app-bar .city-select select {
@@ -65,7 +65,7 @@
   min-height: 52px;
   color: var(--muted);
   font-size: 0.7rem;
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -103,7 +103,7 @@
 
 .me__account {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .me__label {
@@ -112,7 +112,7 @@
 }
 
 .me__email {
-  font-weight: 500;
+  font-weight: 800;
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
@@ -134,9 +134,9 @@
   align-items: center;
   gap: 10px;
   min-height: 56px;
-  padding: 0 16px 0 20px;
+  padding: 0 14px 0 18px;
   color: var(--text);
-  font-weight: 500;
+  font-weight: 700;
   text-decoration: none;
 }
 

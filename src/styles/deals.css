@@ -10,20 +10,22 @@
 }
 
 .tonight__date {
-  color: var(--muted);
-  font-size: 0.9rem;
-  font-weight: 500;
+  color: var(--accent-2);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .tonight__live {
   color: var(--live);
-  font-weight: 500;
+  font-weight: 700;
 }
 
 .tonight__deals,
 .tonight__map {
   display: grid;
-  gap: 16px;
+  gap: 14px;
 }
 
 .tonight__hint {
@@ -52,13 +54,13 @@
 .sort-control__label {
   color: var(--muted);
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 @media (max-width: 759px) {
   .tonight {
-    gap: 24px;
+    gap: 22px;
   }
 
   .sort-control {
@@ -80,7 +82,7 @@
 .city-next {
   display: grid;
   justify-items: start;
-  gap: 16px;
+  gap: 14px;
   padding: 40px;
   border-radius: 20px;
   border: 1px solid var(--border);
@@ -89,7 +91,7 @@
 
 .city-next__title {
   font-size: clamp(1.8rem, 3vw, 2.4rem);
-  font-weight: 600;
+  font-weight: 900;
 }
 
 @media (max-width: 759px) {
@@ -135,19 +137,20 @@
   grid-template-columns: 88px minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 12px 16px 12px 12px;
-  border-radius: 16px;
+  padding: 14px 14px 14px 14px;
+  border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
-  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.12s var(--ease);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
 }
 
 .deal-card:hover,
 .deal-card:focus-visible {
-  border-color: #3d3d44;
-  background: var(--surface-2);
+  border-color: #45454c;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(240, 180, 64, 0.08);
 }
 
 .deal-card:active {
@@ -155,7 +158,8 @@
 }
 
 .deal-card--featured {
-  border-color: rgba(240, 180, 64, 0.35);
+  border-color: rgba(240, 180, 64, 0.5);
+  background: var(--surface);
 }
 
 .deal-card--featured:hover {
@@ -182,9 +186,8 @@
   align-self: stretch;
   min-height: 88px;
   padding: 8px 4px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #101012;
-  box-shadow: inset 0 0 0 1px rgba(242, 241, 238, 0.07);
   text-align: center;
 }
 
@@ -201,13 +204,11 @@
 }
 
 .deal-card__price {
-  font-family: var(--font-figures);
-  font-size: 1.5rem;
-  font-weight: 600;
+  font-size: 1.6rem;
+  font-weight: 900;
   line-height: 1;
   color: var(--accent-2);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .deal-card__price--none {
@@ -216,14 +217,16 @@
 }
 
 .deal-card__category {
-  color: var(--muted);
-  font-size: 0.75rem;
-  font-weight: 500;
+  color: var(--accent-2);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .deal-card__body {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -231,18 +234,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .deal-card__title {
   font-size: 1.1rem;
-  font-weight: 600;
+  font-weight: 800;
   line-height: 1.25;
 }
 
 .deal-card__venue {
   color: var(--muted);
-  font-weight: 500;
+  font-weight: 700;
   font-size: 0.93rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -252,7 +255,7 @@
 .deal-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 16px;
+  gap: 2px 14px;
   margin-top: 4px;
   font-size: 0.9rem;
 }
@@ -260,7 +263,7 @@
 .deal-card__meta span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .deal-card__meta svg {
@@ -376,20 +379,18 @@
   transform: translate(-50%, -100%);
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: 3px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-family: var(--font-figures);
-  font-weight: 500;
+  font-weight: 900;
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
   border: 2px solid #0e0e10;
   cursor: pointer;
-  transition: transform 0.12s var(--ease), background-color 0.15s var(--ease);
+  transition: transform 0.12s ease;
 }
 
 .pin::after {
@@ -404,7 +405,7 @@
 
 .pin small {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 800;
   opacity: 0.75;
 }
 
@@ -418,9 +419,9 @@
 }
 
 .pin--hover {
-  transform: translate(-50%, -100%) scale(1.1);
+  transform: translate(-50%, -100%) scale(1.25);
   border-color: var(--accent-2);
-  z-index: 1;
+  box-shadow: 0 0 0 4px rgba(240, 180, 64, 0.45), 0 4px 16px rgba(0, 0, 0, 0.6);
 }
 
 .pin--new {
@@ -435,7 +436,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 14px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
 }
 
 .deal-popup .leaflet-popup-tip {
@@ -443,14 +444,14 @@
 }
 
 .deal-popup .leaflet-popup-content {
-  margin: 12px 16px;
+  margin: 12px 14px;
   width: min(280px, 70vw) !important;
   font-size: 15px;
   line-height: 1.35;
 }
 
 .deal-popup__venue {
-  font-weight: 500;
+  font-weight: 800;
   font-size: 1.05rem;
 }
 
@@ -482,7 +483,7 @@
 }
 
 .deal-popup__title {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .deal-popup__meta {
@@ -501,7 +502,7 @@
 
 .deal-popup__cta {
   color: var(--accent);
-  font-weight: 500;
+  font-weight: 800;
   font-size: 0.9rem;
 }
 
@@ -518,7 +519,7 @@
   align-content: start;
   gap: 2px;
   min-height: 132px;
-  padding: 16px 16px;
+  padding: 16px 14px;
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -540,7 +541,7 @@
 }
 
 .day-tile__day {
-  font-weight: 500;
+  font-weight: 900;
   font-size: 1.1rem;
 }
 
@@ -551,7 +552,7 @@
 }
 
 .day-tile__count {
-  font-weight: 500;
+  font-weight: 800;
   font-size: 1.05rem;
 }
 
@@ -581,7 +582,7 @@
 
 .week__night-title {
   font-size: 1.4rem;
-  font-weight: 600;
+  font-weight: 850;
 }
 
 .time-group {
@@ -591,8 +592,10 @@
 
 .time-group__title {
   font-size: 1rem;
-  font-weight: 600;
-  color: var(--text);
+  font-weight: 800;
+  color: var(--accent-2);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 /* Let a night's deal groups shrink to the screen instead of widening the page. */

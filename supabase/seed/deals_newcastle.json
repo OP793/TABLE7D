@@ -310,6 +310,91 @@
       "end": "17:00",
       "description": "£3 pints of Fosters, Inch's and Red, 12pm to 5pm, Monday to Thursday.",
       "source": "https://www.spybarjesmond.co.uk/whatson"
+    },
+    {
+      "venue": "the-points",
+      "title": "Skint Thursdays: 3 trebles for £9.50",
+      "category": "drinks",
+      "price_pence": 950,
+      "items": [
+        "3 treble spirits"
+      ],
+      "days": [
+        4
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "description": "Skint student night, Thursdays 11pm to 3am (last entry 2am): 3 trebles for £9.50. 18+, ID required, student ID may be asked for.",
+      "source": "https://www.fatsoma.com/p/skintnewcastle"
+    },
+    {
+      "venue": "the-points",
+      "title": "Skint Thursdays: entry from £1",
+      "category": "entry",
+      "price_pence": 100,
+      "items": [
+        "entry ticket"
+      ],
+      "days": [
+        4
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "flags": [
+        "not_fixed_price"
+      ],
+      "description": "Early-bird tickets from £1 (plus £1.50 booking fee on Fatsoma); later releases cost more. 18+, ID required.",
+      "source": "https://www.fatsoma.com/p/skintnewcastle"
+    },
+    {
+      "venue": "cog-and-wheel",
+      "title": "Wheel Wednesdays: £4.50 house doubles",
+      "category": "drinks",
+      "price_pence": 450,
+      "items": [
+        "house double",
+        "house single £3.50",
+        "selected bottles £3"
+      ],
+      "days": [
+        3
+      ],
+      "start": "12:00",
+      "end": "00:00",
+      "description": "Wheel Wednesdays, all day: house doubles £4.50, house singles £3.50, selected bottles £3.",
+      "source": "https://www.skiddle.com/whats-on/Newcastle-on-Tyne/december-events/"
+    },
+    {
+      "venue": "cog-and-wheel",
+      "title": "Wheel Wednesdays: 2 cocktails for £10",
+      "category": "drinks",
+      "price_pence": 1000,
+      "items": [
+        "2 selected cocktails"
+      ],
+      "days": [
+        3
+      ],
+      "start": "12:00",
+      "end": "00:00",
+      "description": "Wheel Wednesdays, all day: two selected cocktails for £10.",
+      "source": "https://www.skiddle.com/whats-on/Newcastle-on-Tyne/december-events/"
+    },
+    {
+      "venue": "cog-and-wheel",
+      "title": "Tuesdays: 2-4-1 on selected drinks",
+      "category": "drinks",
+      "price_pence": null,
+      "items": [
+        "selected drinks"
+      ],
+      "days": [
+        2
+      ],
+      "start": "12:00",
+      "end": "00:00",
+      "description": "Tue-4-1: two-for-one on selected drinks, all day.",
+      "source": "https://www.skiddle.com/whats-on/Newcastle-on-Tyne/december-events/"
     }
   ]
 }

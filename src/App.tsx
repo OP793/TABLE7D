@@ -7,7 +7,7 @@ import { Loading } from './components/States'
 import { CityProvider } from './lib/city'
 import { CONFIG_ERROR, USE_MOCKS } from './lib/config'
 import { PHONE, useMediaQuery } from './lib/hooks'
-import { getAgeAnswer, getWelcomed, setAgeAnswer, type AgeAnswer } from './lib/storage'
+import { getAgeAnswer, setAgeAnswer, type AgeAnswer } from './lib/storage'
 import NotFound from './pages/NotFound'
 import Tonight from './pages/Tonight'
 
@@ -41,12 +41,6 @@ function isBare(pathname: string): boolean {
   return /^\/deal\/[^/]+\/checkin\/?$/.test(pathname)
 }
 
-/** First visit after the 18+ check: show the login page once. */
-function Home() {
-  if (!getWelcomed()) return <Navigate to="/login" replace />
-  return <Tonight />
-}
-
 function Shell() {
   const { pathname, hash } = useLocation()
   const bare = isBare(pathname)
@@ -70,7 +64,9 @@ function Shell() {
       <main className="site__main">
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/" element={<Home />} />
+            {/* No login on the way in: student features sign in as a guest when first used, and the
+                venue dashboard and admin send people to /login themselves. */}
+            <Route path="/" element={<Tonight />} />
             <Route path="/week" element={<Week />} />
             <Route path="/deal/:id" element={<Deal />} />
             <Route path="/deal/:id/checkin" element={<Checkin />} />

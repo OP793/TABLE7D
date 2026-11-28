@@ -89,8 +89,8 @@ The front end has these, but the backend doesn't support them yet. Each is an is
 
 | Front end | Missing in the backend | Issue |
 |---|---|---|
-| Your crew tonight (statuses, Join) | Friends/crew, nightly status, joining | #5 |
-| Send a hand-built crawl to friends | Saving a crawl the user built (users can't insert `pub_crawls`) | #6 |
-| Saved deals | A per-user saved list (only `save` events are logged) | #7 |
-| Opening a deal by link | A single-deal RPC (`deal_by_id`) | #8 |
-| Going live on the hosted project | The hosted settings and values the front end needs | #9 |
+| Your crew tonight (statuses, Join) | Friends/crew, nightly status, joining | #4 |
+| Send a hand-built crawl to friends | Saving a crawl the user built (users can't insert `pub_crawls`) | #5 |
+| Saved deals | A per-user saved list (only `save` events are logged) | #6 |
+| Opening a deal by link | A single-deal RPC (`deal_by_id`) | #7 |
+| Going live on the hosted project | The hosted settings and values the front end needs | #8 |

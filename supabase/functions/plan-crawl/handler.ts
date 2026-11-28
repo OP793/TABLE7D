@@ -126,11 +126,13 @@ async function plan(req: Request, backend: CrawlBackend, config: CrawlConfig, jo
   let summary = '';
   let route: ReturnType<typeof scheduleRoute> | null = null;
   let aiProblem: string | null = null;
+  let modelUsage: { model: string; usage: unknown } | null = null;
   if (config.apiKeyConfigured) {
     try {
       const message = await backend.callModel(
         buildCrawlRequest({ model: config.model, cityName: city.name, night, startSecs, input, candidates }),
       );
+      modelUsage = { model: message.model, usage: message.usage }; // token counts, for cost tracking
       const answer = readCrawlCall(message);
       const scheduled = scheduleRoute(answer.choices, candidates, input, startSecs);
       if (scheduled.stops.length >= 2) {
@@ -177,6 +179,8 @@ async function plan(req: Request, backend: CrawlBackend, config: CrawlConfig, jo
   });
   await backend.finishRequest(requestId, 'succeeded', {
     generated_by: generatedBy,
+    model: modelUsage?.model ?? null,
+    usage: modelUsage?.usage ?? null,
     ai_problem: aiProblem,
     candidates: candidates.length,
     stops: route.stops.map((s) => s.deal_id),

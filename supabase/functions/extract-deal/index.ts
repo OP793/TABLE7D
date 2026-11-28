@@ -3,7 +3,7 @@
 // so deploy it with --no-verify-jwt:  supabase functions deploy extract-deal --no-verify-jwt
 //
 // Secrets (supabase secrets set ...): ANTHROPIC_API_KEY, CLAUDE_MODEL (optional).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+// SUPABASE_URL and SUPABASE_SECRET_KEYS (or legacy SUPABASE_SERVICE_ROLE_KEY) are provided by the platform.
 import { DEFAULT_MODEL, HttpError } from './extract.ts';
 import { handleRequest } from './handler.ts';
 import type { Backend, VenueMatch } from './handler.ts';

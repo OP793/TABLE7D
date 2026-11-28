@@ -45,7 +45,7 @@ const crawlAnswer = (stops: { key: string; stay: number; note: string }[], title
         input: { title, summary: 'Three easy stops.', stops: stops.map((s) => ({ deal_key: s.key, stay_minutes: s.stay, note: s.note })) },
       },
     ],
-    usage: {},
+    usage: { input_tokens: 1400, output_tokens: 900 },
   }) as unknown as ModelMessage;
 
 function fake(overrides: Partial<CrawlBackend> = {}) {
@@ -138,6 +138,8 @@ test('AI plan: the model picks the order, the server sets the times, the crawl i
   assert.equal(body.estimated_spend_pence, 1100);
   assert.deepEqual(body.warnings, []);
   assert.deepEqual(calls.finished.map((f) => [f.status, f.raw.generated_by]), [['succeeded', 'ai']]);
+  assert.deepEqual(calls.finished[0].raw.usage, { input_tokens: 1400, output_tokens: 900 }, 'token usage is logged');
+  assert.equal(calls.finished[0].raw.model, 'claude-sonnet-5-5');
 });
 
 test('if the AI is unavailable, the simple planner still makes a crawl', async () => {

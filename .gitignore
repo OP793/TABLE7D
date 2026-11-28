@@ -9,3 +9,5 @@ __pycache__/
 venv/
 .DS_Store
 CLAUDE.local.md
+# Local backend (scripts/local-backend.ts): PGlite data and local keys
+.local-backend/

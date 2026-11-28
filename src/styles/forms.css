@@ -1,0 +1,224 @@
+/* Draft view -------------------------------------------------------------- */
+
+.draft {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.draft--flagged {
+  border-color: #c99a2e;
+}
+
+.draft__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.draft__title {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.draft__price {
+  color: var(--accent);
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+
+.draft__fields {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.draft__fields dt {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.draft__fields dd {
+  margin: 0;
+}
+
+.draft__fields em {
+  color: #ffd98a;
+  font-style: normal;
+}
+
+.draft__confidence--low {
+  color: #ffd98a;
+  font-weight: 700;
+}
+
+.draft__flags {
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #3a2c10;
+  color: #ffd98a;
+  font-size: 0.92rem;
+}
+
+.draft__flags ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+/* Admin ------------------------------------------------------------------- */
+
+.admin .segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.review-queue {
+  display: grid;
+  gap: 14px;
+}
+
+.review-queue__bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+}
+
+.review {
+  display: grid;
+  gap: 12px;
+}
+
+.review__meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.review__poster-link {
+  display: block;
+}
+
+.review__poster {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #000;
+  min-height: 160px;
+}
+
+.review__source {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+  font-style: italic;
+}
+
+.review__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.review__confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.review__reasons {
+  margin: 0 -12px;
+  padding: 2px 12px;
+}
+
+.create-venue {
+  display: grid;
+  gap: 14px;
+}
+
+.location-picker {
+  height: 280px;
+  min-height: 0;
+}
+
+.location-picker .leaflet-container {
+  cursor: crosshair;
+}
+
+.create-venue__coords {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wide screens ------------------------------------------------------------ */
+
+.review__media,
+.review__body {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.create-venue__map {
+  order: 2;
+}
+
+.create-venue__fields {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+@media (min-width: 960px) {
+  .admin .segmented {
+    max-width: 420px;
+  }
+
+  .review {
+    grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .review__poster {
+    max-height: 480px;
+  }
+
+  .create-venue {
+    grid-template-columns: minmax(300px, 400px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .location-picker {
+    height: 460px;
+  }
+}
+
+/* Admin: set a draft's venue before approving */
+.review__venue {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.review__venue-row {
+  display: flex;
+  gap: 8px;
+}
+
+.review__venue-row .select {
+  flex: 1;
+}

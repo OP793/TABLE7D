@@ -40,9 +40,20 @@ Friends and Pub crawl are front-end prototypes: the crew is sample data in `src/
 
 `netlify.toml` builds with `npm run build`, publishes `dist`, and redirects `/*` to `/index.html`. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_USE_MOCKS=false` in the Netlify site settings.
 
+## Backend field mapping
+
+Checked against the backend branches (`docs/api.md`, `src/types/database.ts`) in issue #3. `src/lib/backendMap.ts` turns the backend's rows into the front end's types, so pages don't change:
+
+- listings: `deal_id` → `id`
+- `venue_stats`: `night_date` / `redeemed` → `night` / `checkins`
+- extract-deal: `venue_match { venue_id, venue_name }` → `{ id, name }`; `warnings` passed through
+- drafts: `source_image_path` → `poster_path`; no `source_text` or `confidence` on saved drafts
+- role `venue_staff` → `staff`
+- venues: filtered and inserted by `city_id` (city slug), with a `slug` made from the name
+
 ## Assumptions to confirm with the backend
 
-The UI follows the agreed contract. Where it was silent, it assumes the following (each is in one place in `src/lib/api.ts`):
+Where the contract was silent, the UI assumes the following (each is in one place in `src/lib/api.ts`):
 
 1. **`p_city` / `city_id`** are the city slug (`newcastle`, `durham`).
 2. **`start_checkin`** returns `checkin_id`, `code`, `expires_at`.

@@ -98,7 +98,8 @@ export interface DealDraft {
   valid_from?: string | null
   valid_until?: string | null
   compliance_flags: ComplianceFlag[]
-  confidence: number
+  /** 0–1 from extract-deal; null when unknown (saved drafts don't keep it). */
+  confidence: number | null
 }
 
 export interface ExtractDealInput {
@@ -111,6 +112,8 @@ export interface ExtractDealInput {
 export interface ExtractDealResult {
   venue_match: { id: string; name: string; area?: string } | null
   drafts: DealDraft[]
+  /** Plain-English notes from extract-deal, e.g. "Offer 2 has no start time". */
+  warnings?: string[]
 }
 
 /** A row in deals with status = 'draft' (admins only). */

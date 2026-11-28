@@ -9,7 +9,7 @@ export function flagText(flag: ComplianceFlag): string {
 /** Read-only view of an extracted draft, with compliance flags highlighted. */
 export function DraftView({ draft, venueName }: { draft: DealDraft; venueName?: string | null }) {
   const flags = draft.compliance_flags ?? []
-  const confidence = Math.round((draft.confidence ?? 0) * 100)
+  const confidence = draft.confidence === null || draft.confidence === undefined ? null : Math.round(draft.confidence * 100)
   const price = formatPrice(draft.price_pence)
   const when = [daysLabel(draft.days_of_week ?? []), timeWindow(draft.start_time, draft.end_time)].filter(Boolean).join(', ')
 
@@ -42,12 +42,16 @@ export function DraftView({ draft, venueName }: { draft: DealDraft; venueName?: 
             <dd>{draft.description}</dd>
           </>
         )}
-        <dt>Confidence</dt>
-        <dd>
-          <span className={confidence < 60 ? 'draft__confidence draft__confidence--low' : 'draft__confidence'}>
-            {confidence}%
-          </span>
-        </dd>
+        {confidence !== null && (
+          <>
+            <dt>Confidence</dt>
+            <dd>
+              <span className={confidence < 60 ? 'draft__confidence draft__confidence--low' : 'draft__confidence'}>
+                {confidence}%
+              </span>
+            </dd>
+          </>
+        )}
       </dl>
       {flags.length > 0 && (
         <div className="draft__flags" role="note">

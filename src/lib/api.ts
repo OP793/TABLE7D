@@ -19,6 +19,18 @@ import type {
   Venue,
   VenueStatsRow,
 } from '../types/api'
+import {
+  toDealRow,
+  toDraftRow,
+  toExtractResult,
+  toProfile,
+  toStatsRow,
+  venueSlug,
+  type DraftRowFromDb,
+  type ExtractResponse,
+  type ListingRow,
+  type StatsRow,
+} from './backendMap'
 import { CONFIG_ERROR, SUPABASE_ANON_KEY, SUPABASE_URL, USE_MOCKS } from './config'
 import { addDays, localDate, nightOf } from './format'
 import { mockApi } from './mocks'
@@ -142,10 +154,12 @@ function normaliseRedeem(data: unknown): string {
 }
 
 const liveApi: Api = {
-  dealsTonight: (city) => rpc<DealRow[]>('deals_tonight', { p_city: city }).then((r) => r ?? []),
+  // Listings come back with `deal_id`; map to the front end's `id`.
+  dealsTonight: (city) =>
+    rpc<ListingRow[]>('deals_tonight', { p_city: city }).then((rows) => (rows ?? []).map(toDealRow)),
 
   dealsForNight: (city, night) =>
-    rpc<DealRow[]>('deals_for_night', { p_city: city, p_night: night }).then((r) => r ?? []),
+    rpc<ListingRow[]>('deals_for_night', { p_city: city, p_night: night }).then((rows) => (rows ?? []).map(toDealRow)),
 
   logDealEvent: async (dealId, type) => {
     await rpc('log_deal_event', { p_deal_id: dealId, p_type: type })
@@ -199,8 +213,11 @@ const liveApi: Api = {
     return { ok: true, dealTitle: normaliseRedeem(data) }
   },
 
+  // venue_stats returns `night_date` and `redeemed`.
   venueStats: (venueId, from, to) =>
-    rpc<VenueStatsRow[]>('venue_stats', { p_venue_id: venueId, p_from: from, p_to: to }).then((r) => r ?? []),
+    rpc<StatsRow[]>('venue_stats', { p_venue_id: venueId, p_from: from, p_to: to }).then((rows) =>
+      (rows ?? []).map(toStatsRow),
+    ),
 
   watchVenueCheckins: (venueId, onInsert, onStatus) =>
     subscribeLater((client) =>
@@ -214,15 +231,22 @@ const liveApi: Api = {
         .subscribe((status) => onStatus?.(status === 'SUBSCRIBED')),
     ),
 
+  // Venues belong to a city through `city_id` (the city slug, e.g. 'newcastle').
   listVenues: async (city) => {
-    const { data, error } = await (await sb()).from('venues').select('*').order('name')
+    let query = (await sb()).from('venues').select('*').order('name')
+    if (city) query = query.eq('city_id', city)
+    const { data, error } = await query
     if (error) fail(error, 'Could not load venues.')
-    const venues = (data ?? []) as Venue[]
-    return city ? venues.filter((v) => !v.city || v.city === city) : venues
+    return (data ?? []) as Venue[]
   },
 
-  createVenue: async (venue) => {
-    const { data, error } = await (await sb()).from('venues').insert(venue).select().single()
+  // Inserts need `city_id` and a `slug`.
+  createVenue: async ({ city, ...venue }) => {
+    const { data, error } = await (await sb())
+      .from('venues')
+      .insert({ ...venue, city_id: city, slug: venueSlug(venue.name) })
+      .select()
+      .single()
     if (error) fail(error, 'Could not create the venue.')
     return data as Venue
   },
@@ -268,8 +292,8 @@ const liveApi: Api = {
       }
       throw new Error(message || 'Could not read that deal.')
     }
-    const result = data as ExtractDealResult
-    return { venue_match: result?.venue_match ?? null, drafts: result?.drafts ?? [] }
+    // venue_match comes back as { venue_id, venue_name, similarity }.
+    return toExtractResult(data as ExtractResponse | null)
   },
 
   listDrafts: async () => {
@@ -279,7 +303,8 @@ const liveApi: Api = {
       .eq('status', 'draft')
       .order('created_at', { ascending: false })
     if (error) fail(error, 'Could not load the review queue.')
-    return ((data ?? []) as DraftDealRow[]).map((d) => ({ ...d, compliance_flags: d.compliance_flags ?? [] }))
+    // The poster is `source_image_path`; drafts keep no source text or confidence.
+    return ((data ?? []) as DraftRowFromDb[]).map(toDraftRow)
   },
 
   posterUrl: async (path) => {
@@ -352,7 +377,8 @@ const liveApi: Api = {
       .eq('id', user.id)
       .maybeSingle()
     if (error) fail(error, 'Could not load your profile.')
-    return (data as Profile | null) ?? null
+    // The database calls staff `venue_staff`; the front end calls them `staff`.
+    return data ? toProfile(data as { id: string; role: string; confirmed_18_at: string | null }) : null
   },
 }
 

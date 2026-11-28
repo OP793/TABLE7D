@@ -487,6 +487,86 @@
       "end": "03:00",
       "description": "Skint student night, Thursdays 11pm to 3am: 3 VKs for £9.50. 18+, ID required. Collected by Sam and Vithula.",
       "source": "Skint Instagram bio (screenshot), Nov 2026"
+    },
+    {
+      "venue": "las-iguanas-newcastle",
+      "category": "drinks",
+      "price_pence": 1300,
+      "items": [
+        "2 classic cocktails or mocktails"
+      ],
+      "source": "https://www.iguanas.co.uk/happy-hour-offer/",
+      "title": "2 for £13 classic cocktails",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "11:00",
+      "end": null,
+      "description": "Two classic cocktails or mocktails for £13, all day."
+    },
+    {
+      "venue": "las-iguanas-newcastle",
+      "category": "drinks",
+      "price_pence": 1300,
+      "items": [
+        "2 classic cocktails or mocktails"
+      ],
+      "source": "https://www.iguanas.co.uk/happy-hour-offer/",
+      "title": "2 for £13 classic cocktails (until 7pm)",
+      "days": [
+        5,
+        6
+      ],
+      "start": "11:00",
+      "end": "19:00",
+      "description": "Two classic cocktails or mocktails for £13. On Fridays and Saturdays the offer pauses from 7pm to 9pm."
+    },
+    {
+      "venue": "las-iguanas-newcastle",
+      "category": "drinks",
+      "price_pence": 1300,
+      "items": [
+        "2 classic cocktails or mocktails"
+      ],
+      "source": "https://www.iguanas.co.uk/happy-hour-offer/",
+      "title": "2 for £13 classic cocktails (from 9pm)",
+      "days": [
+        5,
+        6
+      ],
+      "start": "21:00",
+      "end": null,
+      "description": "Two classic cocktails or mocktails for £13, back on from 9pm on Fridays and Saturdays."
+    },
+    {
+      "venue": "manahatta-newcastle",
+      "title": "2 for £15 cocktails",
+      "category": "drinks",
+      "price_pence": 1500,
+      "items": [
+        "Margaritas",
+        "Pornstar Martini",
+        "Espresso Martini",
+        "Aperol Spritz",
+        "signature cocktails"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "start": "17:00",
+      "end": null,
+      "description": "Two cocktails for £15, all day every day, including Margaritas, Pornstar and Espresso Martinis, Aperol Spritz and signatures. Listed here from 5pm because the opening time isn't published.",
+      "source": "https://www.manahatta.co.uk/bars/newcastle/2-for-1-cocktails"
     }
   ]
 }

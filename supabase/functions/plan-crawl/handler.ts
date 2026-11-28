@@ -15,6 +15,7 @@ import {
 } from '../_shared/common.ts';
 import {
   SAFETY_TIPS,
+  bestRoutes,
   buildCrawlRequest,
   defaultTitle,
   estimatedSpend,
@@ -22,6 +23,7 @@ import {
   parseCrawlInput,
   pickCandidates,
   readCrawlCall,
+  routeScore,
   scheduleRoute,
 } from './crawl.ts';
 import type { Listing, ModelMessage, ModelRequest, PlannedStop } from './crawl.ts';
@@ -119,8 +121,11 @@ async function plan(req: Request, backend: CrawlBackend, config: CrawlConfig, jo
   job.id = await backend.claimRequest(userId);
   const requestId = job.id;
 
-  // 5. Ask the model for an order of stops; the server checks it and sets every time.
-  //    If the model is unavailable or its plan doesn't fit, a simple planner takes over.
+  // 5. Search every workable order for the best routes, then let the model pick one and write
+  //    the notes. The server checks the model's route and sets every time; if the model is
+  //    unavailable or its route is clearly worse than the best one, the best route is used.
+  const best = bestRoutes(candidates, input, startSecs);
+  const bestRoute = best.length ? scheduleRoute(best[0], candidates, input, startSecs) : null;
   let generatedBy: 'ai' | 'fallback' = 'fallback';
   let title = '';
   let summary = '';
@@ -130,17 +135,27 @@ async function plan(req: Request, backend: CrawlBackend, config: CrawlConfig, jo
   if (config.apiKeyConfigured) {
     try {
       const message = await backend.callModel(
-        buildCrawlRequest({ model: config.model, cityName: city.name, night, startSecs, input, candidates }),
+        buildCrawlRequest({ model: config.model, cityName: city.name, night, startSecs, input, candidates, suggested: best }),
       );
       modelUsage = { model: message.model, usage: message.usage }; // token counts, for cost tracking
       const answer = readCrawlCall(message);
       const scheduled = scheduleRoute(answer.choices, candidates, input, startSecs);
-      if (scheduled.stops.length >= 2) {
+      const worse =
+        bestRoute !== null &&
+        bestRoute.stops.length >= 2 &&
+        routeScore(scheduled.stops, input, startSecs) > routeScore(bestRoute.stops, input, startSecs) + 20;
+      if (scheduled.stops.length >= 2 && !worse) {
         generatedBy = 'ai';
         title = answer.title;
         summary = answer.summary;
         route = scheduled;
         warnings.push(...answer.warnings);
+      } else if (worse && bestRoute && scheduled.stops.length >= 2) {
+        // Keep the model's notes for any stops the two routes share.
+        const notes = new Map(scheduled.stops.map((stop) => [stop.deal_id, stop.note]));
+        generatedBy = 'ai';
+        route = { ...bestRoute, stops: bestRoute.stops.map((stop) => ({ ...stop, note: notes.get(stop.deal_id) ?? stop.note })) };
+        aiProblem = 'replaced the AI route with a shorter one';
       } else {
         aiProblem = "the AI route didn't fit the deals on the night";
       }
@@ -153,7 +168,7 @@ async function plan(req: Request, backend: CrawlBackend, config: CrawlConfig, jo
   }
   if (!route) {
     warnings.push(`Used the simple planner: ${(aiProblem ?? '').replace(/\.$/, '')}.`);
-    route = scheduleRoute(greedyChoices(candidates, input, startSecs), candidates, input, startSecs);
+    route = bestRoute ?? scheduleRoute(greedyChoices(candidates, input, startSecs), candidates, input, startSecs);
   }
   if (route.stops.length < 2) {
     throw new HttpError(422, `Couldn't fit two stops on ${weekdayName(night)} night from ${clockTime(startSecs)}. Try an earlier start.`);

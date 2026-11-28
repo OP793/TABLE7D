@@ -18,6 +18,8 @@ type DealIn = {
   description: string;
   source: string;
   flags?: string[];
+  /** Last night the deal runs (YYYY-MM-DD), for promotions with an end date. */
+  until?: string;
 };
 
 const sameDays = (a: number[], b: number[]) => [...a].sort().join() === [...b].sort().join();
@@ -63,6 +65,7 @@ async function main() {
       source_type: 'venue',
       status: 'draft',
       compliance_flags: d.flags ?? [],
+      valid_until: d.until ?? null,
     }));
 
   console.log(`${deals.length} deal(s) in ${file}, ${deals.length - rows.length} already imported, ${rows.length} new:`);

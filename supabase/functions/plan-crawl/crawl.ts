@@ -283,6 +283,103 @@ export function greedyChoices(candidates: Candidate[], input: CrawlInput, startS
   return choices;
 }
 
+// ---------------------------------------------------------------------------
+// Route search: try every workable order and keep the best ones
+// ---------------------------------------------------------------------------
+const COMFY_WALK_MINUTES = 15; // walks longer than this cost extra
+const SEARCH_NODE_LIMIT = 200_000; // a hard cap so a crowded night still answers quickly
+const stayFor = (c: Candidate) => (c.category === 'food' ? 60 : 45);
+
+/**
+ * Lower is better. Every missing stop costs a lot; then minutes walking and waiting for deals to
+ * start, extra for long walks, staying on after a deal has ended, going over budget, and a food
+ * stop that's wanted but missing or late. Used both by the search and to judge the AI's route.
+ */
+export function routeScore(stops: PlannedStop[], input: CrawlInput, startSecs: number): number {
+  let score = (input.stops - stops.length) * 1_000;
+  let clock = startSecs;
+  let spend = 0;
+  let foodAt = -1;
+  stops.forEach((stop, i) => {
+    const arrive = nightSeconds(stop.arrive);
+    const reach = clock + stop.walk_minutes * 60;
+    score += stop.walk_minutes + Math.max(0, stop.walk_minutes - COMFY_WALK_MINUTES) * 2;
+    score += Math.max(0, arrive - reach) / 60;
+    spend += stop.price_pence ?? 0;
+    if (stop.category === 'food' && foodAt < 0) foodAt = i;
+    clock = nightSeconds(stop.leave);
+  });
+  if (input.budget_pence !== null && spend > input.budget_pence) score += 500;
+  if (input.include_food) score += foodAt < 0 ? 10 : foodAt < Math.ceil(stops.length / 2) ? -15 : 0;
+  if (!input.start && input.area && stops[0] && sameArea(stops[0].area, input.area)) score -= 20;
+  return score;
+}
+
+/**
+ * The best few orders of stops, best first. A depth-first search over every workable sequence
+ * (deal on when you arrive, under an hour's wait, at most a 30-minute walk, one stop per venue),
+ * scored like routeScore and pruned once a branch can't beat the routes already kept.
+ * Routes in the list visit different sets of venues.
+ */
+export function bestRoutes(candidates: Candidate[], input: CrawlInput, startSecs: number, limit = 3): Choice[][] {
+  type Step = { c: Candidate; walk: number; wait: number; leave: number };
+  type Found = { keys: Step[]; score: number; venues: string };
+  const found: Found[] = [];
+  const path: Step[] = [];
+  const visited = new Set<string>();
+  const maxBonus = 15 + 20; // the most finishing bonuses (food early, preferred area) can take off
+  let nodes = 0;
+
+  const finish = (cost: number) => {
+    let score = cost + (input.stops - path.length) * 1_000;
+    const spend = path.reduce((sum, step) => sum + (step.c.price_pence ?? 0), 0);
+    if (input.budget_pence !== null && spend > input.budget_pence) score += 500;
+    if (input.include_food) {
+      const foodAt = path.findIndex((step) => step.c.category === 'food');
+      score += foodAt < 0 ? 10 : foodAt < Math.ceil(path.length / 2) ? -15 : 0;
+    }
+    if (!input.start && input.area && sameArea(path[0].c.area, input.area)) score -= 20;
+    const worst = found.length >= limit ? found[found.length - 1].score : Infinity;
+    if (score >= worst) return;
+    const venues = path.map((step) => step.c.venue_id).sort().join('|');
+    const same = found.findIndex((f) => f.venues === venues);
+    if (same >= 0) {
+      if (found[same].score <= score) return;
+      found.splice(same, 1);
+    }
+    found.push({ keys: [...path], score, venues });
+    found.sort((a, b) => a.score - b.score);
+    if (found.length > limit) found.pop();
+  };
+
+  const extend = (clock: number, here: LatLng | null, cost: number) => {
+    if (path.length >= 2) finish(cost);
+    if (path.length === input.stops || nodes > SEARCH_NODE_LIMIT) return;
+    // Adding stops never lowers the running cost, so stop once a full route can't beat the worst kept.
+    const worst = found.length >= limit ? found[found.length - 1].score : Infinity;
+    if (cost - maxBonus >= worst) return;
+    for (const c of candidates) {
+      if (visited.has(c.venue_id)) continue;
+      nodes++;
+      const walk = here ? walkMinutes(here, c) : 0;
+      if (walk > MAX_WALK_MINUTES) continue;
+      const reach = clock + walk * 60;
+      const arrive = Math.max(reach, c.opens);
+      if (arrive > c.closes - LAST_ORDERS_SECONDS || arrive - reach > MAX_WAIT_SECONDS) continue;
+      const leave = arrive + stayFor(c) * 60;
+      if (leave > DAY) continue;
+      const stepCost = walk + Math.max(0, walk - COMFY_WALK_MINUTES) * 2 + (arrive - reach) / 60;
+      visited.add(c.venue_id);
+      path.push({ c, walk, wait: arrive - reach, leave });
+      extend(leave, c, cost + stepCost);
+      path.pop();
+      visited.delete(c.venue_id);
+    }
+  };
+  extend(startSecs, input.start, 0);
+  return found.map((f) => f.keys.map((step) => ({ key: step.c.key, stay: stayFor(step.c), note: '' })));
+}
+
 export const estimatedSpend = (stops: PlannedStop[]) =>
   stops.reduce((total, stop) => total + (stop.price_pence ?? 0), 0);
 
@@ -333,6 +430,7 @@ export function crawlSystemPrompt(cityName: string): string {
     'Rules:',
     '- Use only keys from the candidate list. Never invent venues, deals, prices or times.',
     '- Each stop is at a different venue. Order the stops so walks stay short (ideally under 15 minutes, never over 30) and each deal is on when the group arrives.',
+    "- Suggested routes are listed best first. They have already been checked against walking times and deal hours. Use one of them, normally the first, keeping its order, unless the group's preferences clearly call for a different stop.",
     '- Start at or after the start time. Stay 40 to 75 minutes at each stop and allow time to walk between stops.',
     '- If food is wanted and a food deal fits, put it in the first half of the crawl.',
     '- Keep within the budget if one is set (one deal at each stop).',
@@ -357,8 +455,11 @@ export function buildCrawlRequest(options: {
   startSecs: number;
   input: CrawlInput;
   candidates: Candidate[];
+  /** Best routes from bestRoutes(), best first. */
+  suggested?: Choice[][];
 }): ModelRequest {
   const { input, candidates } = options;
+  const byKey = new Map(candidates.map((c) => [c.key, c]));
   const lines = [
     `Night: ${weekdayName(options.night)} ${options.night}. Start time: ${clockTime(options.startSecs)}. Stops wanted: up to ${input.stops}.`,
     `Preferred starting area: ${input.area ?? 'any'}. Budget: ${input.budget_pence === null ? 'not set' : `${pounds(input.budget_pence)} in total, one deal at each stop`}. Food stop wanted: ${input.include_food ? 'yes, if one fits' : 'no'}.`,
@@ -372,6 +473,17 @@ export function buildCrawlRequest(options: {
       ? `Walking minutes from the start point: ${candidates.map((c) => `${c.key} ${walkMinutes(input.start as LatLng, c)}`).join(', ')}`
       : 'No start point given: begin wherever makes the best route.',
   ];
+  if (options.suggested?.length) {
+    lines.push('', 'Suggested routes, best first (keys in order):');
+    options.suggested.forEach((route, i) => {
+      const walk = route.slice(1).reduce((sum, choice, j) => {
+        const a = byKey.get(route[j].key);
+        const b = byKey.get(choice.key);
+        return sum + (a && b ? walkMinutes(a, b) : 0);
+      }, 0);
+      lines.push(`${i + 1}. ${route.map((choice) => choice.key).join(' > ')} (${route.length} stops, about ${walk} minutes walking in total)`);
+    });
+  }
   if (input.vibe) {
     lines.push(
       '',

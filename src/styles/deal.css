@@ -1,0 +1,285 @@
+/* Deal page --------------------------------------------------------------- */
+
+.deal {
+  gap: 14px;
+}
+
+.deal__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.back-button span {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.save-button--on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.deal__header {
+  display: grid;
+  gap: 6px;
+}
+
+.deal__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.deal__venue {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.deal__venue span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.deal__title {
+  font-size: 1.9rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.deal__price {
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.deal__facts {
+  display: grid;
+  gap: 10px;
+}
+
+.deal__facts > div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 8px;
+}
+
+.deal__label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding-top: 1px;
+}
+
+.deal__description {
+  color: var(--text);
+}
+
+.deal__featured-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deal__map {
+  display: grid;
+  gap: 8px;
+}
+
+.still-on {
+  display: grid;
+  gap: 10px;
+}
+
+.still-on__question {
+  font-weight: 800;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.still-on__question span {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.still-on__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.still-on__thanks {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.deal__responsible {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.deal__cta {
+  position: sticky;
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
+  z-index: 500;
+  padding-top: 8px;
+}
+
+.deal__cta .btn {
+  min-height: 64px;
+  font-size: 1.25rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* Check-in screen --------------------------------------------------------- */
+
+.checkin {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px calc(24px + var(--safe-bottom));
+  background: var(--bg);
+}
+
+.checkin--redeemed {
+  background: radial-gradient(circle at 50% 40%, #0f3a24 0%, var(--bg) 70%);
+}
+
+.checkin__top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.checkin__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 2rem;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.checkin__deal {
+  text-align: center;
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.checkin__venue {
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+
+.checkin__title {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.checkin__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.checkin__label {
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+
+.checkin__code {
+  font-size: clamp(5rem, 30vw, 9rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.checkin__countdown {
+  font-size: 1.2rem;
+}
+
+.checkin__countdown strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.checkin__hint {
+  color: var(--muted);
+  max-width: 300px;
+}
+
+.checkin__done {
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+.checkin__tick svg {
+  width: 160px;
+  height: 160px;
+}
+
+.checkin__tick circle {
+  fill: var(--success);
+  transform-origin: center;
+  animation: tick-pop 0.35s ease-out both;
+}
+
+.checkin__tick path {
+  fill: none;
+  stroke: #04210f;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: tick-draw 0.4s 0.25s ease-out forwards;
+}
+
+@keyframes tick-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes tick-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

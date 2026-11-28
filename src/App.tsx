@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { AgeGate } from './components/AgeGate'
 import { Loading } from './components/States'
@@ -26,9 +26,14 @@ function Shell() {
   const { pathname } = useLocation()
   const bare = isBare(pathname)
 
+  // Start each screen at the top.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
   return (
     <div className="app">
-      {USE_MOCKS && <div className="demo-banner">Demo data: not real deals</div>}
+      {USE_MOCKS && !bare && <div className="demo-banner">Demo data: not real deals</div>}
       {CONFIG_ERROR && <div className="notice notice--error">{CONFIG_ERROR}</div>}
       <main className={bare ? 'app__main app__main--bare' : 'app__main'}>
         <Suspense fallback={<Loading />}>

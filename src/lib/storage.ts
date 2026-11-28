@@ -1,7 +1,7 @@
 // Small, failure-tolerant wrappers around localStorage / sessionStorage.
 // Storage can throw (private mode, blocked site data), so every access is guarded.
 
-import type { CitySlug, DealRow } from '../types/api'
+import type { CitySlug, DealRow, StartCheckinResult } from '../types/api'
 import { isCity } from './cities'
 
 const PREFIX = 'ncl:'
@@ -100,6 +100,27 @@ export function getViewMode(): 'map' | 'list' {
 
 export function setViewMode(mode: 'map' | 'list'): void {
   write(local, 'view', mode)
+}
+
+// Active check-in code per deal (survives a refresh, not a new session) -----
+
+
+export function getActiveCheckin(dealId: string): StartCheckinResult | null {
+  return read<StartCheckinResult | null>(session, `checkin:${dealId}`, null)
+}
+
+export function setActiveCheckin(dealId: string, value: StartCheckinResult | null): void {
+  write(session, `checkin:${dealId}`, value ?? undefined)
+}
+
+// "Still on?" answers given this session ----------------------------------
+
+export function getConfirmAnswer(dealId: string): 'yes' | 'ended' | null {
+  return read<'yes' | 'ended' | null>(session, `confirm:${dealId}`, null)
+}
+
+export function setConfirmAnswer(dealId: string, answer: 'yes' | 'ended'): void {
+  write(session, `confirm:${dealId}`, answer)
 }
 
 // Staff: last venue picked --------------------------------------------------

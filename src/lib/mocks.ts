@@ -327,7 +327,7 @@ function draftFromText(text: string): DealDraft {
     ? 'food'
     : /entry|door|club/.test(lower)
       ? 'entry'
-      : /pint|cocktail|beer|wine|spirit|treble|double|shot|lager|cider|drink/.test(lower)
+      : /pint|jug|cocktail|beer|wine|spirit|treble|double|shot|lager|cider|drink/.test(lower)
         ? 'drinks'
         : 'other'
   const flags: string[] = []

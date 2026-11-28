@@ -4,6 +4,7 @@ import './index.css'
 import './styles/deals.css'
 import './styles/deal.css'
 import './styles/staff.css'
+import './styles/forms.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

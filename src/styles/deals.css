@@ -546,3 +546,9 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+
+/* Let a night's deal groups shrink to the screen instead of widening the page. */
+.week__night,
+.time-group {
+  grid-template-columns: minmax(0, 1fr);
+}

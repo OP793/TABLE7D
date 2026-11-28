@@ -567,6 +567,81 @@
       "end": null,
       "description": "Two cocktails for £15, all day every day, including Margaritas, Pornstar and Espresso Martinis, Aperol Spritz and signatures. Listed here from 5pm because the opening time isn't published.",
       "source": "https://www.manahatta.co.uk/bars/newcastle/2-for-1-cocktails"
+    },
+    {
+      "venue": "bar-blanc",
+      "title": "Groovy Tuesdays: £3.50 doubles, pints from £2.80",
+      "category": "drinks",
+      "price_pence": 350,
+      "items": [
+        "double £3.50",
+        "pints from £2.80",
+        "VKs £2.25",
+        "4 snack plates £10"
+      ],
+      "days": [
+        2
+      ],
+      "start": "17:00",
+      "end": null,
+      "flags": [
+        "not_fixed_price"
+      ],
+      "description": "Groovy Tuesdays with a resident DJ till late: doubles £3.50, pints from £2.80, VKs £2.25, and any 4 snack plates for £10. Listed from 5pm because the post gives no times. Collected by Sam.",
+      "source": "Bar Blanc Instagram (screenshot from Sam), Sep 2026"
+    },
+    {
+      "venue": "bar-blanc",
+      "title": "Thirsty Thursdays: 2 double vodkas or gins for £10",
+      "category": "drinks",
+      "price_pence": 1000,
+      "items": [
+        "2 double vodkas or gins",
+        "bottle of wine £12.95 with a free snack plate"
+      ],
+      "days": [
+        4
+      ],
+      "start": "17:00",
+      "end": null,
+      "description": "Thirsty Thursdays: 2 double vodkas or gins for £10, or a bottle of wine for £12.95 with a free snack plate. Listed from 5pm because the post gives no times. Collected by Sam.",
+      "source": "Bar Blanc Instagram (screenshot from Sam), Sep 2026"
+    },
+    {
+      "venue": "bar-blanc",
+      "title": "Sundays: free snack plate with any bottle",
+      "category": "food",
+      "price_pence": null,
+      "items": [
+        "snack plate with a bottle of wine or fizz"
+      ],
+      "days": [
+        7
+      ],
+      "start": "17:00",
+      "end": null,
+      "description": "A free snack plate with any bottle of wine or fizz on Sundays. Listed from 5pm because the post gives no times. Collected by Sam.",
+      "source": "Bar Blanc Instagram (screenshot from Sam), Sep 2026"
+    },
+    {
+      "venue": "phoenix-bar",
+      "title": "£6 doubles",
+      "category": "drinks",
+      "price_pence": 600,
+      "items": [
+        "double vodka, gin, rum, tequila or amaretto"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        7
+      ],
+      "start": "17:00",
+      "end": null,
+      "description": "Double vodka, gin, rum, tequila or amaretto for £6, all day Sunday to Thursday. Listed from 5pm because the post gives no opening time. Collected by Sam.",
+      "source": "Phoenix Bar Instagram (screenshot from Sam), Nov 2026"
     }
   ]
 }

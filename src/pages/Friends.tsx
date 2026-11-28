@@ -15,6 +15,9 @@ import {
   type Plan,
 } from '../lib/social'
 
+// "Your crew tonight" is sample data until the backend supports it (issue #4), so it's hidden.
+const SHOW_CREW = false
+
 export default function Friends() {
   const [plan, setPlan] = useState<Plan | null>(getMyPlan)
   const [joined, setJoinedState] = useState<string | null>(getJoined)
@@ -48,11 +51,12 @@ export default function Friends() {
     <div className="page friends">
       <header>
         <h1 className="page__title">Societies</h1>
-        <p className="page__subtitle">Society nights out coming up, and what your crew is up to tonight.</p>
+        <p className="page__subtitle">{SHOW_CREW ? 'Society nights out coming up, and what your crew is up to tonight.' : 'Society nights out coming up.'}</p>
       </header>
 
       <SocietiesSection />
 
+      {SHOW_CREW && (
       <section className="friends__mine" aria-labelledby="my-plan">
         <h2 id="my-plan" className="section-title friends__crew-title">
           Your crew tonight <span className="badge badge--muted">Prototype</span>
@@ -80,8 +84,10 @@ export default function Friends() {
               : 'Pick one so your crew knows.'}
         </p>
       </section>
+      )}
 
       <div className="friends__grid">
+        {SHOW_CREW && (
         <section aria-labelledby="crew" className="friends__crew">
           <h2 id="crew" className="section-title">
             Your crew
@@ -114,6 +120,7 @@ export default function Friends() {
             ))}
           </ul>
         </section>
+        )}
 
         <aside className="friends__side">
           <section className="card">
@@ -145,9 +152,11 @@ export default function Friends() {
               </>
             )}
           </section>
+          {SHOW_CREW && (
           <p className="prototype-note">
             Prototype: your crew is sample data and nothing is shared yet. Your choices are saved in this browser only.
           </p>
+          )}
         </aside>
       </div>
     </div>

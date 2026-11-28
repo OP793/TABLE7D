@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { CitySwitch } from '../components/CitySwitch'
 import { DealList } from '../components/DealList'
-import { DealsMap } from '../components/DealsMap'
+import { LazyDealsMap } from '../components/LazyDealsMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
 import { getDealsTonight } from '../lib/api'
 import { CITIES } from '../lib/cities'
@@ -163,7 +163,7 @@ export default function Tonight() {
             </p>
           )}
           {view === 'map' && (
-            <DealsMap deals={filtered} center={CITIES[city].center} zoom={CITIES[city].zoom} userPos={near.position} />
+            <LazyDealsMap deals={filtered} center={CITIES[city].center} zoom={CITIES[city].zoom} userPos={near.position} />
           )}
           {deals.length === 0 ? (
             <Empty title="No deals here tonight yet.">

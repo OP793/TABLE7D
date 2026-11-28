@@ -2,7 +2,7 @@
 // same interface is served by typed fixtures in ./mocks, so the UI never waits
 // on the backend.
 
-import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
+import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js'
 import type {
   AuthUser,
   CheckinRow,
@@ -78,16 +78,17 @@ function fail(error: { message?: string } | null | undefined, fallback: string):
 // Live implementation (Supabase)
 // ---------------------------------------------------------------------------
 
-export const supabase: SupabaseClient | null =
-  USE_MOCKS || CONFIG_ERROR
-    ? null
-    : createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true },
-      })
+let clientPromise: Promise<SupabaseClient> | null = null
 
-function sb(): SupabaseClient {
-  if (!supabase) throw new Error(CONFIG_ERROR ?? 'Supabase is not configured.')
-  return supabase
+/** The Supabase client, loaded on first use so it doesn't block the first paint. */
+function sb(): Promise<SupabaseClient> {
+  if (USE_MOCKS || CONFIG_ERROR) return Promise.reject(new Error(CONFIG_ERROR ?? 'Supabase is not configured.'))
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) =>
+    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true },
+    }),
+  )
+  return clientPromise
 }
 
 function toAuthUser(user: User | null | undefined): AuthUser | null {
@@ -96,13 +97,31 @@ function toAuthUser(user: User | null | undefined): AuthUser | null {
 }
 
 async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await sb().rpc(name, args)
+  const { data, error } = await (await sb()).rpc(name, args)
   if (error) fail(error, `Request failed (${name}).`)
   return data as T
 }
 
 function uniqueTopic(base: string): string {
   return `${base}:${Math.random().toString(36).slice(2, 8)}`
+}
+
+/** Subscribe to a Realtime channel once the client has loaded. Returns unsubscribe. */
+function subscribeLater(build: (client: SupabaseClient) => RealtimeChannel): () => void {
+  let stopped = false
+  let stop: (() => void) | null = null
+  sb().then(
+    (client) => {
+      if (stopped) return
+      const channel = build(client)
+      stop = () => void client.removeChannel(channel)
+    },
+    () => {},
+  )
+  return () => {
+    stopped = true
+    stop?.()
+  }
 }
 
 /** Bucket-relative key: accepts 'posters/uid/x.jpg' or 'uid/x.jpg'. */
@@ -147,33 +166,34 @@ const liveApi: Api = {
   },
 
   getCheckin: async (checkinId) => {
-    const { data, error } = await sb().from('checkins').select('*').eq('id', checkinId).maybeSingle()
+    const { data, error } = await (await sb()).from('checkins').select('*').eq('id', checkinId).maybeSingle()
     if (error) fail(error, 'Could not check your code.')
     return (data as CheckinRow | null) ?? null
   },
 
   watchCheckin: (checkinId, onChange) => {
-    const client = sb()
-    const channel = client
-      .channel(uniqueTopic(`checkin:${checkinId}`))
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'checkins', filter: `id=eq.${checkinId}` },
-        (payload) => onChange(payload.new as CheckinRow),
-      )
-      .subscribe()
+    const unsubscribe = subscribeLater((client) =>
+      client
+        .channel(uniqueTopic(`checkin:${checkinId}`))
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'checkins', filter: `id=eq.${checkinId}` },
+          (payload) => onChange(payload.new as CheckinRow),
+        )
+        .subscribe(),
+    )
     // Polling fallback every 3s, in case Realtime is slow or not enabled.
     const timer = window.setInterval(() => {
       liveApi.getCheckin(checkinId).then((row) => row && onChange(row), () => {})
     }, 3000)
     return () => {
       window.clearInterval(timer)
-      void client.removeChannel(channel)
+      unsubscribe()
     }
   },
 
   redeemCheckin: async (venueId, code) => {
-    const { data, error } = await sb().rpc('redeem_checkin', { p_venue_id: venueId, p_code: code })
+    const { data, error } = await (await sb()).rpc('redeem_checkin', { p_venue_id: venueId, p_code: code })
     if (error) return { ok: false, message: error.message || "That code didn't work." }
     return { ok: true, dealTitle: normaliseRedeem(data) }
   },
@@ -181,30 +201,27 @@ const liveApi: Api = {
   venueStats: (venueId, from, to) =>
     rpc<VenueStatsRow[]>('venue_stats', { p_venue_id: venueId, p_from: from, p_to: to }).then((r) => r ?? []),
 
-  watchVenueCheckins: (venueId, onInsert, onStatus) => {
-    const client = sb()
-    const channel = client
-      .channel(uniqueTopic(`venue:${venueId}`))
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'checkin_events', filter: `venue_id=eq.${venueId}` },
-        () => onInsert(),
-      )
-      .subscribe((status) => onStatus?.(status === 'SUBSCRIBED'))
-    return () => {
-      void client.removeChannel(channel)
-    }
-  },
+  watchVenueCheckins: (venueId, onInsert, onStatus) =>
+    subscribeLater((client) =>
+      client
+        .channel(uniqueTopic(`venue:${venueId}`))
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'checkin_events', filter: `venue_id=eq.${venueId}` },
+          () => onInsert(),
+        )
+        .subscribe((status) => onStatus?.(status === 'SUBSCRIBED')),
+    ),
 
   listVenues: async (city) => {
-    const { data, error } = await sb().from('venues').select('*').order('name')
+    const { data, error } = await (await sb()).from('venues').select('*').order('name')
     if (error) fail(error, 'Could not load venues.')
     const venues = (data ?? []) as Venue[]
     return city ? venues.filter((v) => !v.city || v.city === city) : venues
   },
 
   createVenue: async (venue) => {
-    const { data, error } = await sb().from('venues').insert(venue).select().single()
+    const { data, error } = await (await sb()).from('venues').insert(venue).select().single()
     if (error) fail(error, 'Could not create the venue.')
     return data as Venue
   },
@@ -214,7 +231,10 @@ const liveApi: Api = {
     // venue_staff(user_id, venue_id) table; admins fall back to all venues.
     const user = await liveApi.getUser()
     if (!user) return []
-    const { data, error } = await sb().from('venue_staff').select('venue:venues(*)').eq('user_id', user.id)
+    const { data, error } = await (await sb())
+      .from('venue_staff')
+      .select('venue:venues(*)')
+      .eq('user_id', user.id)
     if (!error && data && data.length > 0) {
       return data.map((r) => (r as unknown as { venue: Venue }).venue).filter(Boolean)
     }
@@ -228,7 +248,7 @@ const liveApi: Api = {
     const user = await liveApi.getUser()
     if (!user) throw new Error('Please try again: you are not signed in.')
     const key = `${user.id}/${Date.now()}.jpg`
-    const { error } = await sb().storage.from('posters').upload(key, image, {
+    const { error } = await (await sb()).storage.from('posters').upload(key, image, {
       contentType: 'image/jpeg',
       upsert: false,
     })
@@ -237,7 +257,7 @@ const liveApi: Api = {
   },
 
   extractDeal: async (input) => {
-    const { data, error } = await sb().functions.invoke('extract-deal', { body: input })
+    const { data, error } = await (await sb()).functions.invoke('extract-deal', { body: input })
     if (error) {
       let message = error.message
       const context = (error as { context?: unknown }).context
@@ -252,7 +272,7 @@ const liveApi: Api = {
   },
 
   listDrafts: async () => {
-    const { data, error } = await sb()
+    const { data, error } = await (await sb())
       .from('deals')
       .select('*')
       .eq('status', 'draft')
@@ -262,7 +282,7 @@ const liveApi: Api = {
   },
 
   posterUrl: async (path) => {
-    const { data, error } = await sb().storage.from('posters').createSignedUrl(posterKey(path), 60 * 60)
+    const { data, error } = await (await sb()).storage.from('posters').createSignedUrl(posterKey(path), 60 * 60)
     if (error) return null
     return data?.signedUrl ?? null
   },
@@ -276,36 +296,48 @@ const liveApi: Api = {
   },
 
   getUser: async () => {
-    const { data } = await sb().auth.getSession()
+    const { data } = await (await sb()).auth.getSession()
     return toAuthUser(data.session?.user)
   },
 
   onAuthChange: (callback) => {
-    const { data } = sb().auth.onAuthStateChange((_event, session) => callback(toAuthUser(session?.user)))
-    return () => data.subscription.unsubscribe()
+    let stopped = false
+    let stop: (() => void) | null = null
+    sb().then(
+      (client) => {
+        if (stopped) return
+        const { data } = client.auth.onAuthStateChange((_event, session) => callback(toAuthUser(session?.user)))
+        stop = () => data.subscription.unsubscribe()
+      },
+      () => {},
+    )
+    return () => {
+      stopped = true
+      stop?.()
+    }
   },
 
   signInAnonymously: async () => {
-    const { data, error } = await sb().auth.signInAnonymously()
+    const { data, error } = await (await sb()).auth.signInAnonymously()
     if (error || !data.user) fail(error, 'Could not start a session.')
     return toAuthUser(data.user)!
   },
 
   signInWithPassword: async (email, password) => {
-    const { data, error } = await sb().auth.signInWithPassword({ email, password })
+    const { data, error } = await (await sb()).auth.signInWithPassword({ email, password })
     if (error || !data.user) fail(error, 'Could not sign in.')
     return toAuthUser(data.user)!
   },
 
   signOut: async () => {
-    const { error } = await sb().auth.signOut()
+    const { error } = await (await sb()).auth.signOut()
     if (error) fail(error, 'Could not sign out.')
   },
 
   getProfile: async () => {
     const user = await liveApi.getUser()
     if (!user) return null
-    const { data, error } = await sb()
+    const { data, error } = await (await sb())
       .from('profiles')
       .select('id, role, confirmed_18_at')
       .eq('id', user.id)

@@ -17,6 +17,18 @@ const AddDeal = lazy(() => import('./pages/AddDeal'))
 const VenueDashboard = lazy(() => import('./pages/VenueDashboard'))
 const Admin = lazy(() => import('./pages/Admin'))
 
+const TITLES: [RegExp, string][] = [
+  [/^\/$/, 'Tonight'],
+  [/^\/week/, 'This week'],
+  [/^\/saved/, 'Saved'],
+  [/^\/deal\/[^/]+\/checkin/, 'Show at the bar'],
+  [/^\/deal\//, 'Deal'],
+  [/^\/add/, 'Add a deal'],
+  [/^\/venue/, 'Venue'],
+  [/^\/admin/, 'Admin'],
+  [/^\/about/, 'About'],
+]
+
 /** Routes that take the whole screen (no tab bar). */
 function isBare(pathname: string): boolean {
   return /^\/deal\/[^/]+\/checkin\/?$/.test(pathname) || pathname.startsWith('/venue') || pathname.startsWith('/admin')
@@ -26,9 +38,11 @@ function Shell() {
   const { pathname } = useLocation()
   const bare = isBare(pathname)
 
-  // Start each screen at the top.
+  // Start each screen at the top, with a clear tab title.
   useEffect(() => {
     window.scrollTo(0, 0)
+    const title = TITLES.find(([pattern]) => pattern.test(pathname))?.[1]
+    document.title = title ? `${title} · NCL Deals` : 'NCL Deals'
   }, [pathname])
 
   return (

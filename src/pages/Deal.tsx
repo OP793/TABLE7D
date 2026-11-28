@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { DealsMap } from '../components/DealsMap'
+import { LazyDealsMap } from '../components/LazyDealsMap'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { confirmDeal, errorMessage, logSave, logView } from '../lib/api'
 import { confirmedAgo, daysLabel, formatPrice, parseLocalDate, timeWindow, CATEGORY_LABELS } from '../lib/format'
@@ -150,7 +150,7 @@ export default function Deal() {
       )}
 
       <section className="deal__map">
-        <DealsMap deals={[deal]} center={[deal.lat, deal.lng]} zoom={16} compact />
+        <LazyDealsMap deals={[deal]} center={[deal.lat, deal.lng]} zoom={16} compact />
         <a className="btn btn--ghost btn--block" href={directions} target="_blank" rel="noreferrer">
           Directions to {deal.venue_name}
         </a>

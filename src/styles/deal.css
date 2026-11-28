@@ -120,11 +120,6 @@
   font-size: 0.88rem;
 }
 
-.save-button--on {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
 .deal__facts {
   display: grid;
   gap: 12px;

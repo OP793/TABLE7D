@@ -29,17 +29,17 @@ Two browser tabs on the same address share one login. To try student and staff s
 | Route | Who | What | Backend |
 | --- | --- | --- | --- |
 | `/login` | everyone | Log in, make an account, or skip. Shown once on a first visit. Staff go to `/venue`, admins to `/admin` | auth: password sign-in, sign-up |
-| `/` | everyone | Tonight: "Where?" and "Food or drink?" search, Closest to me, Best deals, list + map | `deals_tonight` |
+| `/` | everyone | Tonight: deal cards (sort by Suggested, Cheapest or Nearest), then the map under them | `deals_tonight` |
 | `/week` | everyone | Seven day tiles; a night's deals grouped by start time | `deals_for_night` ×7 |
-| `/deal/:id` | everyone | Details, still on?, save, show at the bar | `log_deal_event`, `confirm_deal` (signs in anonymously + `confirm_18` first) |
+| `/deal/:id` | everyone | Details, still on?, show at the bar | `log_deal_event`, `confirm_deal` (signs in anonymously + `confirm_18` first) |
 | `/deal/:id/checkin` | students | 4-digit code, countdown, tick when redeemed | `start_checkin`, polls own `checkins` row every 3 s |
 | `/crawl` | students | Plan it for me, or build a route by hand; share a planned crawl | `plan-crawl`, `pub_crawls` (share) |
 | `/crawl/shared/:id` | everyone | A shared pub crawl | `pub_crawls` (public rows) |
-| `/societies` | everyone | Upcoming society events; register a society; post events; your crew (prototype) | `upcoming_events`, `register_society`, `society_members`, `society_events` |
-| `/saved` | students | Saved deals (this browser only) | none yet |
+| `/societies` | everyone | Upcoming society events with a search box; register a society; post events | `upcoming_events`, `register_society`, `society_members`, `society_events` |
 | `/venue` | staff | Keypad, live check-in counter, 14-night stats | `venue_staff`, `redeem_checkin`, `venue_stats`, Realtime `checkin_events` |
 | `/admin` | admins | Review queue (set a venue, approve, approve anyway, reject), add a venue | `deals`, `approve_deal`, `reject_deal`, `venues`, posters bucket |
-| `/about` | everyone | How it works, privacy, drinkaware link | none |
+
+`/saved` and `/about` were removed; old links to them go to Tonight, and `/friends` goes to `/societies`. The footer has the drinkaware link and a venue log-in link.
 
 The city dropdown is in the header. Only Newcastle is live in the front end; choosing Durham shows "Durham is next".
 
@@ -64,9 +64,7 @@ The city dropdown is in the header. Only Newcastle is live in the front end; cho
 
 Tracked as GitHub issues for the backend; see `docs/before-main.md` for the list and links.
 
-- **Your crew tonight** (Societies page): statuses and Join are sample data in `src/lib/social.ts`.
-- **Hand-built pub crawls** can't be saved or shared by link (only planned ones can).
-- **Saved deals** live in the browser only.
+- **Hand-built pub crawls** are saved in the browser only and can't be shared by link (only planned ones can).
 - **Opening a deal by link** searches tonight and the next 7 nights (no single-deal RPC).
 
 ## Notes

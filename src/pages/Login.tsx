@@ -54,7 +54,7 @@ export default function Login() {
       <form className="login__panel" onSubmit={onSubmit} noValidate>
         <header className="login__header">
           <h1 className="page__title">Log in to NorBea</h1>
-          <p className="page__subtitle">Save deals, plan pub crawls and see what your friends are up to.</p>
+          <p className="page__subtitle">Plan and share pub crawls, and post your society's nights out.</p>
         </header>
 
         <div className="field">

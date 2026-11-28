@@ -50,7 +50,7 @@ export function setWelcomed(): void {
   write(local, 'welcomed', true)
 }
 
-// Friends + pub crawl prototypes (kept on this device only) ------------------
+// Pub crawl (kept on this device only) ---------------------------------------
 
 export function readLocal<T>(key: string, fallback: T): T {
   return read<T>(local, key, fallback)
@@ -80,23 +80,6 @@ export function markViewed(dealId: string): boolean {
   return true
 }
 
-// Saved deals (local list; a snapshot so they show offline) -------------------
-
-export function getSaved(): DealRow[] {
-  return read<DealRow[]>(local, 'saved', [])
-}
-
-export function isSaved(dealId: string): boolean {
-  return getSaved().some((d) => d.id === dealId)
-}
-
-export function toggleSaved(deal: DealRow): boolean {
-  const saved = getSaved()
-  const exists = saved.some((d) => d.id === deal.id)
-  write(local, 'saved', exists ? saved.filter((d) => d.id !== deal.id) : [deal, ...saved])
-  return !exists
-}
-
 // Last deals response, so the app opens offline -------------------------------
 
 export interface CachedDeals {
@@ -110,16 +93,6 @@ export function getCachedDeals(key: string): CachedDeals | null {
 
 export function setCachedDeals(key: string, deals: DealRow[]): void {
   write(local, `deals:${key}`, { savedAt: new Date().toISOString(), deals })
-}
-
-// Preferred view on Tonight -------------------------------------------------
-
-export function getViewMode(): 'map' | 'list' {
-  return read<string>(local, 'view', 'map') === 'list' ? 'list' : 'map'
-}
-
-export function setViewMode(mode: 'map' | 'list'): void {
-  write(local, 'view', mode)
 }
 
 // Active check-in code per deal (survives a refresh, not a new session) -----

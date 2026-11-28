@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { LazyDealsMap } from '../components/LazyDealsMap'
 import { Empty, ErrorState, Loading } from '../components/States'
-import { confirmDeal, errorMessage, logSave, logView } from '../lib/api'
+import { confirmDeal, errorMessage, logView } from '../lib/api'
 import {
   CATEGORY_LABELS,
   confirmedAgo,
@@ -12,7 +12,7 @@ import {
   parseLocalDate,
   timeWindow,
 } from '../lib/format'
-import { getConfirmAnswer, isSaved, setConfirmAnswer, toggleSaved } from '../lib/storage'
+import { getConfirmAnswer, setConfirmAnswer } from '../lib/storage'
 import { hasCoords } from '../lib/deals'
 import { useDeal } from '../lib/useDeal'
 
@@ -32,7 +32,6 @@ function BackButton() {
 export default function Deal() {
   const { id } = useParams()
   const { deal, loading, error, notFound, reload } = useDeal(id)
-  const [saved, setSaved] = useState(() => (id ? isSaved(id) : false))
   const [answer, setAnswer] = useState(() => (id ? getConfirmAnswer(id) : null))
   const [confirming, setConfirming] = useState(false)
   const [confirmError, setConfirmError] = useState<string | null>(null)
@@ -60,19 +59,6 @@ export default function Deal() {
   }
 
   const price = formatPrice(deal.price_pence)
-
-  async function onSave() {
-    if (!deal) return
-    const nowSaved = toggleSaved(deal)
-    setSaved(nowSaved)
-    if (nowSaved) {
-      try {
-        await logSave(deal.id)
-      } catch {
-        // Saved locally either way; the count just won't reach the venue.
-      }
-    }
-  }
 
   async function onConfirm(stillOn: boolean) {
     if (!deal) return
@@ -126,14 +112,6 @@ export default function Deal() {
             <Link to={`/deal/${deal.id}/checkin`} className="btn btn--primary btn--lg btn--block">
               Show at the bar
             </Link>
-            <button
-              type="button"
-              className={saved ? 'btn btn--block save-button save-button--on' : 'btn btn--block save-button'}
-              aria-pressed={saved}
-              onClick={onSave}
-            >
-              {saved ? 'Saved' : 'Save for later'}
-            </button>
             <p className="deal__how">You'll get a 4-digit code. Show it to the staff and they'll type it in.</p>
           </div>
 

@@ -10,8 +10,6 @@ const NAV = [
   { to: '/week', label: 'This week', end: false },
   { to: '/crawl', label: 'Pub crawl', end: false },
   { to: '/societies', label: 'Societies', end: false },
-  { to: '/saved', label: 'Saved', end: false },
-  { to: '/about', label: 'How it works', end: false },
 ]
 
 export function BrandMark({ size = 30 }: { size?: number }) {
@@ -115,7 +113,15 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <p>18+ only. Drink responsibly.</p>
+      <p>
+        18+ only. Know your limits:{' '}
+        <a href="https://www.drinkaware.co.uk" target="_blank" rel="noreferrer">
+          drinkaware.co.uk
+        </a>
+      </p>
+      <p>
+        Free for students. Run a venue? <Link to="/login?next=/venue">Venue log-in</Link>
+      </p>
     </footer>
   )
 }

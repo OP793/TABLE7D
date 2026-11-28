@@ -1,28 +1,20 @@
 /* Tonight ----------------------------------------------------------------- */
 
 .tonight {
-  gap: 16px;
+  gap: 28px;
 }
 
 .tonight__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 24px;
+  display: grid;
+  gap: 4px;
 }
 
-.tonight__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.chip__count {
-  margin-left: 6px;
-  font-size: 0.8rem;
-  opacity: 0.6;
+.tonight__date {
+  color: var(--accent-2);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .tonight__live {
@@ -30,69 +22,59 @@
   font-weight: 700;
 }
 
-/* Search: two boxes side by side on wide screens, chips under each. */
-.search {
+.tonight__deals,
+.tonight__map {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 24px;
+  gap: 14px;
 }
 
-.search-box {
-  display: grid;
-  gap: 8px;
-  align-content: start;
+.tonight__hint {
+  font-size: 0.88rem;
 }
 
-.search-box__label {
-  font-weight: 800;
-  font-size: 1.05rem;
+/* A section title with its controls on the right (they wrap under it on phones). */
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
 }
 
-.search-box__input {
-  width: 100%;
-  min-height: 56px;
-  padding: 12px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 1.1rem;
+.section-head .section-title {
+  font-size: 1.35rem;
 }
 
-.search-box__input::placeholder {
-  color: #8a7fa3;
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.search-box__input:hover {
-  border-color: #54457a;
-}
-
-.search-box__input:focus {
-  border-color: var(--accent-2);
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-2-soft);
-}
-
-.sort-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 260px));
-  gap: 12px;
-}
-
-.btn.sort-button[aria-pressed='true'],
-.btn.sort-button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
+.sort-control__label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 @media (max-width: 759px) {
-  .search {
-    grid-template-columns: 1fr;
+  .tonight {
+    gap: 22px;
   }
 
-  .sort-buttons {
-    grid-template-columns: 1fr 1fr;
+  .sort-control {
+    width: 100%;
+  }
+
+  .sort-control .segmented {
+    flex: 1;
+  }
+
+  .sort-control .segmented button {
+    flex: 1;
+    min-width: 0;
+    padding: 0 8px;
   }
 }
 
@@ -118,32 +100,9 @@
   }
 }
 
-.tonight__body {
-  display: grid;
-  gap: 16px;
-}
-
-/* Wide screens: list on the left, map on the right (sticky). */
-.tonight__body--split {
-  grid-template-columns: minmax(360px, 1fr) minmax(0, 1.3fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.tonight__body--split .tonight__map {
-  position: sticky;
-  top: calc(var(--header-h) + 16px);
-}
-
-.tonight__body--split .deals-map {
-  height: calc(100vh - var(--header-h) - 32px);
-  min-height: 480px;
-  max-height: 820px;
-}
-
-.tonight__map {
-  display: grid;
-  gap: 12px;
+/* The map sits under the deals, full width. */
+.tonight__map .deals-map {
+  height: clamp(340px, 60vh, 560px);
 }
 
 /* Deal card --------------------------------------------------------------- */
@@ -154,8 +113,13 @@
 }
 
 .deal-list--grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 16px;
+}
+
+/* One column: minmax(0, …) keeps long venue names from widening the cards. */
+.deal-list--stack {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .deal-list__footnote {
@@ -166,13 +130,16 @@
   padding-top: 4px;
 }
 
+/* Price tile on the left, details in the middle, an arrow on the right. */
 .deal-card {
+  position: relative;
   display: grid;
-  align-content: start;
-  gap: 6px;
-  padding: 16px 18px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  grid-template-columns: 88px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 14px 14px 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, var(--surface) 0%, #130e1c 100%);
   border: 1px solid var(--border);
   color: var(--text);
   text-decoration: none;
@@ -181,82 +148,166 @@
 
 .deal-card:hover,
 .deal-card:focus-visible {
-  background: var(--surface-2);
-  border-color: #54457a;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  border-color: #6a58a0;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(201, 181, 255, 0.08);
 }
 
 .deal-card:active {
-  transform: scale(0.995);
+  transform: scale(0.99);
 }
 
 .deal-card--featured {
-  border-color: rgba(201, 181, 255, 0.55);
+  border-color: rgba(201, 181, 255, 0.5);
+  background: linear-gradient(180deg, #1d1630 0%, #130e1c 100%);
 }
 
 .deal-card--featured:hover {
   border-color: var(--featured);
 }
 
-.deal-card__top {
+/* Deals that are on right now get a thin green edge. */
+.deal-card--live::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--live);
+}
+
+.deal-card__tile {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  align-self: stretch;
+  min-height: 88px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 30% 20%, #3d2e63 0%, #251c3a 75%);
+  text-align: center;
+}
+
+.deal-card__tile--food {
+  background: radial-gradient(circle at 30% 20%, #4d2c56 0%, #2a1a33 75%);
+}
+
+.deal-card__tile--entry {
+  background: radial-gradient(circle at 30% 20%, #2d3266 0%, #1b1e3b 75%);
+}
+
+.deal-card__tile--other {
+  background: var(--surface-2);
+}
+
+.deal-card__price {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+
+.deal-card__price--none {
+  font-size: 1.05rem;
+  letter-spacing: 0;
+}
+
+.deal-card__category {
+  color: var(--accent-2);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.deal-card__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.deal-card__badges {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 24px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.deal-card__title {
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.25;
 }
 
 .deal-card__venue {
-  font-weight: 700;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-weight: 700;
+  font-size: 0.93rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.deal-card__badges {
-  display: flex;
-  gap: 6px;
-  flex: none;
-}
-
-.deal-card__main {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.deal-card__title {
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-
-.deal-card__price {
-  flex: none;
-  font-size: 1.35rem;
-  font-weight: 900;
-  color: var(--accent);
-  line-height: 1.1;
-}
-
 .deal-card__meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  color: var(--text);
-  font-size: 0.95rem;
+  gap: 2px 14px;
+  margin-top: 4px;
+  font-size: 0.9rem;
+}
+
+.deal-card__meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.deal-card__meta svg {
+  flex: none;
+  color: var(--accent-2);
 }
 
 .deal-card__confirmed {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .deal-card__confirmed--stale {
   color: var(--accent-2);
+}
+
+.deal-card__go {
+  color: var(--muted);
+  font-size: 1.8rem;
+  line-height: 1;
+  padding-right: 4px;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.deal-card:hover .deal-card__go,
+.deal-card:focus-visible .deal-card__go {
+  color: var(--text);
+  transform: translateX(3px);
+}
+
+@media (max-width: 759px) {
+  .deal-card {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .deal-card__tile {
+    min-height: 76px;
+  }
+
+  .deal-card__price {
+    font-size: 1.4rem;
+  }
 }
 
 /* Map --------------------------------------------------------------------- */

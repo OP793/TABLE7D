@@ -333,35 +333,6 @@ export default function PubCrawl() {
         </p>
       </header>
 
-      <section className="card crawl__planner" aria-labelledby="planner-title">
-        <div>
-          <h2 id="planner-title" className="section-title">
-            Plan it for me
-          </h2>
-          <p className="crawl__intro">
-            We pick the stops from {isTonight ? "tonight's" : "that night's"} deals, check each one is on when you arrive, and
-            find the order with the least walking and waiting.
-          </p>
-        </div>
-        <div className="crawl__planner-row">
-          <div className="chips" role="group" aria-label="Number of stops">
-            {[3, 4, 5].map((n) => (
-              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
-                {n} stops
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn btn--primary" disabled={planning} onClick={() => void planForMe()}>
-            {planning ? 'Planning…' : `Plan from ${formatTime(start)}`}
-          </button>
-        </div>
-        {planError && (
-          <p className="notice notice--error" role="alert">
-            {planError}
-          </p>
-        )}
-      </section>
-
       <div className="crawl__options">
         <div className="field">
           <label className="field__label" htmlFor="crawl-night">
@@ -405,6 +376,29 @@ export default function PubCrawl() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="field">
+          <span className="field__label" id="stops-label">
+            Number of stops
+          </span>
+          <div className="chips" role="group" aria-labelledby="stops-label">
+            {[3, 4, 5].map((n) => (
+              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
+                {n} stops
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* Last in the list: plans a route from the options above. */}
+        <div className="crawl__plan-action">
+          <button type="button" className="btn btn--primary btn--lg" disabled={planning} onClick={() => void planForMe()}>
+            {planning ? 'Planning…' : `Plan from ${formatTime(start)}`}
+          </button>
+          {planError && (
+            <p className="notice notice--error" role="alert">
+              {planError}
+            </p>
+          )}
         </div>
       </div>
 

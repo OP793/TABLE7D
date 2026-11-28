@@ -1,40 +1,83 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { CitySwitch } from '../components/CitySwitch'
+import { CityNotLive } from '../components/CityNotLive'
 import { DealList } from '../components/DealList'
 import { LazyDealsMap } from '../components/LazyDealsMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
 import { getDealsTonight } from '../lib/api'
 import { CITIES } from '../lib/cities'
-import { sortDeals, useNearMe } from '../lib/deals'
-import { CATEGORY_LABELS, formatTime } from '../lib/format'
+import { useCity } from '../lib/city'
+import { matchesWhat, matchesWhere, sortDeals, useNearMe, type SortMode } from '../lib/deals'
+import { formatTime } from '../lib/format'
 import { useAsync, useMediaQuery, WIDE } from '../lib/hooks'
-import { getCity, getViewMode, setCity as storeCity, setViewMode } from '../lib/storage'
-import type { CitySlug, DealCategory } from '../types/api'
+import { getViewMode, setViewMode } from '../lib/storage'
 
-const CATEGORIES = Object.keys(CATEGORY_LABELS) as DealCategory[]
+const WHAT_CHIPS = ['Drinks', 'Food', 'Cocktails', 'Pints', 'Entry']
 
 function todayLabel(): string {
   return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+interface SearchBoxProps {
+  id: string
+  label: string
+  placeholder: string
+  value: string
+  chips: string[]
+  onChange: (value: string) => void
+}
+
+function SearchBox({ id, label, placeholder, value, chips, onChange }: SearchBoxProps) {
+  return (
+    <div className="search-box">
+      <label htmlFor={id} className="search-box__label">
+        {label}
+      </label>
+      <input
+        id={id}
+        className="search-box__input"
+        type="search"
+        placeholder={placeholder}
+        value={value}
+        autoComplete="off"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <div className="chips" role="group" aria-label={`${label} suggestions`}>
+        {chips.map((chip) => {
+          const on = value.trim().toLowerCase() === chip.toLowerCase()
+          return (
+            <button key={chip} type="button" className="chip" aria-pressed={on} onClick={() => onChange(on ? '' : chip)}>
+              {chip}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function Tonight() {
   const wide = useMediaQuery(WIDE)
-  const [city, setCity] = useState<CitySlug>(getCity)
+  const { city } = useCity()
+  const config = CITIES[city]
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'list' ? 'list' : params.get('view') === 'map' ? 'map' : getViewMode()
-  const area = params.get('area')
-  const category = (CATEGORIES as string[]).includes(params.get('cat') ?? '') ? (params.get('cat') as DealCategory) : null
+  const where = params.get('where') ?? ''
+  const what = params.get('what') ?? ''
+  const sort: SortMode = params.get('sort') === 'closest' ? 'closest' : params.get('sort') === 'best' ? 'best' : 'default'
   const [hoveredVenue, setHoveredVenue] = useState<string | null>(null)
 
   const near = useNearMe()
-  const { data, error, loading, reload } = useAsync(() => getDealsTonight(city), [city])
+  const { data, error, loading, reload } = useAsync(
+    () => (config.live ? getDealsTonight(city) : Promise.resolve(null)),
+    [city, config.live],
+  )
 
   function setParam(key: string, value: string | null) {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        if (value === null) next.delete(key)
+        if (!value) next.delete(key)
         else next.set(key, value)
         return next
       },
@@ -42,47 +85,47 @@ export default function Tonight() {
     )
   }
 
-  function changeCity(next: CitySlug) {
-    storeCity(next)
-    setCity(next)
-    setParam('area', null)
-  }
-
   function changeView(next: 'map' | 'list') {
     setViewMode(next)
     setParam('view', next)
   }
 
-  const deals = data?.deals ?? []
-  const areas = useMemo(() => {
-    const found = new Set(deals.map((d) => d.area))
-    const ordered = [...CITIES[city].areas, ...[...found].filter((a) => !CITIES[city].areas.includes(a)).sort()]
-    return ordered.map((name) => ({ name, count: deals.filter((d) => d.area === name).length }))
-  }, [deals, city])
+  function toggleSort(mode: SortMode) {
+    if (sort === mode) return setParam('sort', null)
+    if (mode === 'closest') near.locate()
+    setParam('sort', mode)
+  }
 
+  const deals = data?.deals ?? []
   const filtered = useMemo(
     () =>
       sortDeals(
-        deals.filter((d) => (!area || d.area === area) && (!category || d.category === category)),
+        deals.filter((d) => matchesWhere(d, where) && matchesWhat(d, what)),
+        sort,
         near.position,
       ),
-    [deals, area, category, near.position],
+    [deals, where, what, sort, near.position],
   )
   const liveCount = filtered.filter((d) => d.live_now).length
-  const filtersOn = Boolean(area || category)
+  const filtersOn = Boolean(where || what)
+  const distanceFrom = sort === 'closest' ? near.position : null
 
-  // On wide screens the list and map sit side by side; on phones you pick one.
-  const showList = wide || view === 'list'
-  const showMap = wide || view === 'map'
+  if (!config.live) {
+    return (
+      <div className="page tonight">
+        <header className="tonight__header">
+          <div>
+            <h1 className="page__title">Tonight in {config.name}</h1>
+            <p className="page__subtitle">{todayLabel()}</p>
+          </div>
+        </header>
+        <CityNotLive />
+      </div>
+    )
+  }
 
   const map = (
-    <LazyDealsMap
-      deals={filtered}
-      center={CITIES[city].center}
-      zoom={CITIES[city].zoom}
-      userPos={near.position}
-      highlightVenueId={hoveredVenue}
-    />
+    <LazyDealsMap deals={filtered} center={config.center} zoom={config.zoom} highlightVenueId={hoveredVenue} />
   )
 
   let listContent
@@ -91,31 +134,40 @@ export default function Tonight() {
   else if (deals.length === 0)
     listContent = (
       <Empty title="No deals here tonight yet.">
-        <Link to="/add" className="btn btn--primary">
-          Add one?
+        <Link to="/week" className="btn btn--primary">
+          See this week
         </Link>
       </Empty>
     )
   else if (filtered.length === 0)
     listContent = (
-      <Empty title="No deals match these filters.">
+      <Empty title="Nothing matches that search.">
         <button
           type="button"
           className="btn"
-          onClick={() => setParams(params.get('view') ? { view } : {}, { replace: true })}
           disabled={!filtersOn}
+          onClick={() => {
+            setParam('where', null)
+            setParam('what', null)
+          }}
         >
-          Clear filters
+          Clear search
         </button>
       </Empty>
     )
-  else listContent = <DealList deals={filtered} userPos={near.position} layout="stack" onHover={wide ? setHoveredVenue : undefined} />
+  else
+    listContent = (
+      <DealList deals={filtered} userPos={distanceFrom} layout="stack" onHover={wide ? setHoveredVenue : undefined} />
+    )
+
+  const showList = wide || view === 'list'
+  const showMap = wide || view === 'map'
 
   return (
     <div className="page tonight">
       <header className="tonight__header">
         <div>
-          <h1 className="page__title">Tonight in {CITIES[city].name}</h1>
+          <h1 className="page__title">Tonight in {config.name}</h1>
           <p className="page__subtitle" aria-live="polite">
             {todayLabel()}
             {!loading && deals.length > 0 && (
@@ -132,79 +184,66 @@ export default function Tonight() {
             )}
           </p>
         </div>
-        <div className="tonight__controls">
-          <CitySwitch value={city} onChange={changeCity} />
-          {!wide && (
-            <div className="segmented" role="group" aria-label="View">
-              <button type="button" aria-pressed={view === 'map'} onClick={() => changeView('map')}>
-                Map
-              </button>
-              <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
-                List
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className="chip near-me"
-            aria-pressed={near.status === 'on'}
-            onClick={near.toggle}
-            disabled={near.status === 'locating'}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18">
-              <path d="M12 2 4 20l8-4 8 4-8-18Z" fill="currentColor" transform="rotate(45 12 12)" />
-            </svg>
-            {near.status === 'locating' ? 'Finding you…' : 'Near me'}
-          </button>
-        </div>
+        {!wide && (
+          <div className="segmented" role="group" aria-label="View">
+            <button type="button" aria-pressed={view === 'map'} onClick={() => changeView('map')}>
+              Map
+            </button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => changeView('list')}>
+              List
+            </button>
+          </div>
+        )}
       </header>
 
-      {(near.status === 'denied' || near.status === 'unavailable') && (
+      <div className="search">
+        <SearchBox
+          id="where"
+          label="Where?"
+          placeholder="Area or venue"
+          value={where}
+          chips={config.areas}
+          onChange={(v) => setParam('where', v)}
+        />
+        <SearchBox
+          id="what"
+          label="Food or drink?"
+          placeholder="e.g. cocktails, pizza"
+          value={what}
+          chips={WHAT_CHIPS}
+          onChange={(v) => setParam('what', v)}
+        />
+      </div>
+
+      <div className="sort-buttons" role="group" aria-label="Sort">
+        <button
+          type="button"
+          className="btn btn--lg sort-button"
+          aria-pressed={sort === 'closest'}
+          onClick={() => toggleSort('closest')}
+        >
+          {sort === 'closest' && near.status === 'locating' ? 'Finding you…' : 'Closest to me'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--lg sort-button"
+          aria-pressed={sort === 'best'}
+          onClick={() => toggleSort('best')}
+        >
+          Best deals
+        </button>
+      </div>
+
+      {sort === 'closest' && (near.status === 'denied' || near.status === 'unavailable') && (
         <p className="notice">
           {near.status === 'denied'
-            ? 'Location is turned off for this site. You can still browse by area.'
-            : "Couldn't find your location. You can still browse by area."}
+            ? "Location is turned off for this site, so we can't sort by distance. You can still search by area."
+            : "Couldn't find your location. You can still search by area."}
         </p>
       )}
 
-      <div className="filters">
-        <div className="chips" role="group" aria-label="Area">
-          <button type="button" className="chip" aria-pressed={!area} onClick={() => setParam('area', null)}>
-            All areas
-          </button>
-          {areas.map((a) => (
-            <button
-              key={a.name}
-              type="button"
-              className="chip"
-              aria-pressed={area === a.name}
-              onClick={() => setParam('area', area === a.name ? null : a.name)}
-            >
-              {a.name}
-              {!loading && <span className="chip__count">{a.count}</span>}
-            </button>
-          ))}
-        </div>
-        <div className="chips" role="group" aria-label="Category">
-          <button type="button" className="chip" aria-pressed={!category} onClick={() => setParam('cat', null)}>
-            Everything
-          </button>
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className="chip"
-              aria-pressed={category === c}
-              onClick={() => setParam('cat', category === c ? null : c)}
-            >
-              {CATEGORY_LABELS[c]}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {data?.offline && (
-        <p className="notice notice--warn" role="status">
+        <p className="notice notice--info" role="status">
           {navigator.onLine ? "Couldn't reach the server." : "You're offline."} Showing deals saved at{' '}
           {formatTime(new Date(data.savedAt ?? Date.now()).toTimeString())}.
         </p>

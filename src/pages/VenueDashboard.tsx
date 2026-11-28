@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Keypad } from '../components/Keypad'
-import { NoAccess, StaffSignIn } from '../components/StaffSignIn'
+import { Navigate } from 'react-router'
+import { NoAccess } from '../components/StaffSignIn'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { api, errorMessage } from '../lib/api'
 import { addDays, localDate, nightOf, parseLocalDate } from '../lib/format'
@@ -189,9 +190,6 @@ function Dashboard({ venues }: { venues: Venue[] }) {
             <h1 className="venue__name">{venue.name}</h1>
           )}
         </div>
-        <button type="button" className="btn btn--small btn--ghost" onClick={() => void api.signOut()}>
-          Sign out
-        </button>
       </header>
 
       <div className="venue__grid">
@@ -251,7 +249,7 @@ export default function VenueDashboard() {
 
   if (auth.loading) return <Loading />
   if (!auth.user || auth.user.isAnonymous) {
-    return <StaffSignIn title="Venue sign in" intro="For bar staff. Sign in to take codes and see tonight's check-ins." />
+    return <Navigate to="/login?next=/venue" replace />
   }
   if (!isStaff) return <NoAccess message="This account isn't set up as venue staff." />
   if (venues.loading) return <Loading label="Loading your venues…" />

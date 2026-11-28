@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CitySwitch } from '../components/CitySwitch'
 import { DraftView } from '../components/DraftView'
 import { LocationPicker } from '../components/LocationPicker'
-import { NoAccess, StaffSignIn } from '../components/StaffSignIn'
+import { Navigate } from 'react-router'
+import { NoAccess } from '../components/StaffSignIn'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { api, errorMessage } from '../lib/api'
 import { CITIES } from '../lib/cities'
@@ -95,7 +96,7 @@ function ReviewCard({
               Approve
             </button>
           )}
-          <button type="button" className="btn btn--danger" disabled={busy} onClick={() => setAction('reject')}>
+          <button type="button" className="btn btn--secondary" disabled={busy} onClick={() => setAction('reject')}>
             Reject…
           </button>
         </div>
@@ -153,7 +154,7 @@ function ReviewCard({
             <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => setAction('idle')}>
               Cancel
             </button>
-            <button type="submit" className="btn btn--danger" disabled={busy || !reason.trim()}>
+            <button type="submit" className="btn btn--secondary" disabled={busy || !reason.trim()}>
               {busy ? 'Rejecting…' : 'Reject'}
             </button>
           </div>
@@ -309,9 +310,6 @@ function AdminHome() {
           <p className="venue__eyebrow">Admin</p>
           <h1 className="venue__name">{tab === 'queue' ? 'Review queue' : 'Add a venue'}</h1>
         </div>
-        <button type="button" className="btn btn--small btn--ghost" onClick={() => void api.signOut()}>
-          Sign out
-        </button>
       </header>
       <div className="segmented" role="group" aria-label="Admin section">
         <button type="button" aria-pressed={tab === 'queue'} onClick={() => setTab('queue')}>
@@ -330,7 +328,7 @@ export default function Admin() {
   const auth = useAuth()
   if (auth.loading) return <Loading />
   if (!auth.user || auth.user.isAnonymous) {
-    return <StaffSignIn title="Admin sign in" intro="Review submitted deals and add venues." />
+    return <Navigate to="/login?next=/admin" replace />
   }
   if (auth.profile?.role !== 'admin') return <NoAccess message="This account isn't an admin." />
   return <AdminHome />

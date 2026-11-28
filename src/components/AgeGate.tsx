@@ -1,4 +1,5 @@
 import type { AgeAnswer } from '../lib/storage'
+import { BrandMark } from './SiteChrome'
 
 interface Props {
   answer: AgeAnswer
@@ -8,17 +9,8 @@ interface Props {
 function Brand() {
   return (
     <div className="gate__brand">
-      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-        <defs>
-          <mask id="gate-moon">
-            <rect width="64" height="64" fill="#fff" />
-            <circle cx="39.5" cy="25.5" r="13" fill="#000" />
-          </mask>
-        </defs>
-        <rect width="64" height="64" rx="14" fill="#20242d" />
-        <circle cx="30" cy="34" r="16" fill="#ffc94d" mask="url(#gate-moon)" />
-      </svg>
-      NCL Deals
+      <BrandMark />
+      NorBea
     </div>
   )
 }

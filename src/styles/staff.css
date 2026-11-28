@@ -61,8 +61,8 @@
 }
 
 .counter__status--live {
-  background: rgba(62, 224, 143, 0.15);
-  color: var(--live);
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
 }
 
 .counter__value {
@@ -84,8 +84,8 @@
   }
   15% {
     transform: scale(1.35);
-    color: var(--live);
-    text-shadow: 0 0 32px rgba(62, 224, 143, 0.7);
+    color: var(--accent-2);
+    text-shadow: 0 0 32px rgba(201, 181, 255, 0.8);
   }
   100% {
     transform: scale(1);
@@ -239,7 +239,7 @@
 }
 
 .stats__tonight {
-  background: rgba(255, 201, 77, 0.08);
+  background: rgba(201, 181, 255, 0.08);
 }
 
 .stats__table tfoot th,
@@ -278,5 +278,5 @@
 }
 
 .keypad__key:hover:not(:disabled) {
-  background: #2c313c;
+  background: #2c2342;
 }

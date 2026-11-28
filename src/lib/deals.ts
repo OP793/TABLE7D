@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { DealRow } from '../types/api'
-import { distanceKm } from './format'
+import { CATEGORY_LABELS, distanceKm } from './format'
 
-/** Featured first (clearly labelled), then live now, then by start time. With a location, nearest first. */
-export function sortDeals(deals: DealRow[], userPos?: [number, number] | null): DealRow[] {
+export type SortMode = 'default' | 'closest' | 'best'
+
+/**
+ * - default: featured first (clearly labelled), then live now, then start time
+ * - closest: nearest first (needs a location)
+ * - best: cheapest first (free first, no price last)
+ */
+export function sortDeals(deals: DealRow[], mode: SortMode = 'default', userPos?: [number, number] | null): DealRow[] {
   const copy = [...deals]
-  if (userPos) {
+  if (mode === 'closest' && userPos) {
     return copy.sort((a, b) => distanceKm(userPos, [a.lat, a.lng]) - distanceKm(userPos, [b.lat, b.lng]))
+  }
+  if (mode === 'best') {
+    const price = (d: DealRow) => (d.price_pence === null ? Number.POSITIVE_INFINITY : d.price_pence)
+    return copy.sort((a, b) => price(a) - price(b) || a.start_time.localeCompare(b.start_time))
   }
   return copy.sort(
     (a, b) =>
@@ -17,22 +27,44 @@ export function sortDeals(deals: DealRow[], userPos?: [number, number] | null): 
   )
 }
 
+/** Lower-case words, with a simple plural trim so "pints" finds "pint". */
+function terms(query: string): string[] {
+  return query
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((t) => (t.length > 3 && t.endsWith('s') ? t.slice(0, -1) : t))
+}
+
+/** "Where?" search: matches the area or the venue name. */
+export function matchesWhere(deal: DealRow, query: string): boolean {
+  const q = query.trim().toLowerCase()
+  if (!q) return true
+  const haystack = `${deal.area} ${deal.venue_name}`.toLowerCase()
+  return haystack.includes(q) || terms(q).every((t) => haystack.includes(t))
+}
+
+/** "Food or drink?" search: matches the type, title, items and description. */
+export function matchesWhat(deal: DealRow, query: string): boolean {
+  if (!query.trim()) return true
+  const haystack = [CATEGORY_LABELS[deal.category], deal.category, deal.title, deal.description ?? '', ...deal.items]
+    .join(' ')
+    .toLowerCase()
+  return terms(query).every((t) => haystack.includes(t))
+}
+
 export type NearMeStatus = 'off' | 'locating' | 'on' | 'denied' | 'unavailable'
 
 /**
- * "Near me": reads the position in the browser only. It is kept in memory,
- * never stored and never sent to the server.
+ * "Closest to me": reads the position in the browser only. It is kept in
+ * memory, never stored and never sent to the server.
  */
 export function useNearMe() {
   const [position, setPosition] = useState<[number, number] | null>(null)
   const [status, setStatus] = useState<NearMeStatus>('off')
 
-  const toggle = useCallback(() => {
-    if (status === 'on' || status === 'locating') {
-      setPosition(null)
-      setStatus('off')
-      return
-    }
+  const locate = useCallback(() => {
+    if (status === 'on' || status === 'locating') return
     if (!('geolocation' in navigator)) {
       setStatus('unavailable')
       return
@@ -51,7 +83,7 @@ export function useNearMe() {
     )
   }, [status])
 
-  return { position, status, toggle }
+  return { position, status, locate }
 }
 
 /** True while the browser reports being offline. */

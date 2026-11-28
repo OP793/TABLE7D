@@ -28,14 +28,14 @@ import { rawLocal } from './storage'
 // ---------------------------------------------------------------------------
 
 const SEED_VENUES: Venue[] = [
-  { id: 'v-lamp', name: 'The Lamp & Ladder', area: 'Town', lat: 54.9707, lng: -1.6142, city: 'newcastle' },
+  { id: 'v-lamp', name: 'The Lamp & Ladder', area: 'City Centre', lat: 54.9707, lng: -1.6142, city: 'newcastle' },
   { id: 'v-ouse', name: 'Ouseburn Social', area: 'Ouseburn', lat: 54.9741, lng: -1.5893, city: 'newcastle' },
   { id: 'v-quay', name: 'Tyne Steps', area: 'Quayside', lat: 54.9692, lng: -1.6032, city: 'newcastle' },
   { id: 'v-osb', name: 'Osborne Arms', area: 'Jesmond', lat: 54.9878, lng: -1.6003, city: 'newcastle' },
   { id: 'v-hay', name: 'Haymarket Tap', area: 'Haymarket', lat: 54.9779, lng: -1.6138, city: 'newcastle' },
   { id: 'v-copper', name: 'The Copper Kettle', area: 'Heaton', lat: 54.9795, lng: -1.5758, city: 'newcastle' },
   { id: 'v-bridge', name: 'Low Bridge Bar', area: 'Quayside', lat: 54.9684, lng: -1.6072, city: 'newcastle' },
-  { id: 'v-cellar', name: 'Cellar 22', area: 'Town', lat: 54.9725, lng: -1.6170, city: 'newcastle' },
+  { id: 'v-cellar', name: 'Cellar 22', area: 'City Centre', lat: 54.9725, lng: -1.6170, city: 'newcastle' },
   { id: 'v-market', name: 'Market Cross Inn', area: 'Market Place', lat: 54.7766, lng: -1.5755, city: 'durham' },
   { id: 'v-viaduct', name: 'The Viaduct', area: 'Viaduct', lat: 54.7795, lng: -1.5826, city: 'durham' },
   { id: 'v-elvet', name: 'Elvet Boathouse', area: 'Elvet', lat: 54.7737, lng: -1.5688, city: 'durham' },
@@ -295,8 +295,8 @@ function hash(text: string): number {
 function posterSvg(title: string): string {
   const safe = title.replace(/[<>&"]/g, '')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
-<rect width="600" height="800" fill="#2b1d3a"/><rect x="30" y="30" width="540" height="740" fill="none" stroke="#ffc94d" stroke-width="6"/>
-<text x="300" y="200" fill="#ffc94d" font-family="Arial" font-size="44" font-weight="700" text-anchor="middle">TONIGHT</text>
+<rect width="600" height="800" fill="#1d1530"/><rect x="30" y="30" width="540" height="740" fill="none" stroke="#c9b5ff" stroke-width="6"/>
+<text x="300" y="200" fill="#ffffff" font-family="Arial" font-size="44" font-weight="700" text-anchor="middle">TONIGHT</text>
 <foreignObject x="60" y="260" width="480" height="400"><div xmlns="http://www.w3.org/1999/xhtml" style="color:#fff;font:700 52px Arial;text-align:center">${safe}</div></foreignObject>
 <text x="300" y="730" fill="#bbb" font-family="Arial" font-size="24" text-anchor="middle">Sample poster (mock data)</text></svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
@@ -615,11 +615,29 @@ export const mockApi: Api = {
   async signInWithPassword(email, password) {
     await network(400)
     const clean = email.trim().toLowerCase()
-    if (!clean.includes('@') || !password) throw new Error('Enter an email and password.')
-    const role: Role = clean.startsWith('admin') ? 'admin' : clean.startsWith('staff') ? 'staff' : 'student'
-    if (role === 'student') throw new Error('Invalid login credentials. Demo: staff@demo.test or admin@demo.test, any password.')
+    if (!clean.includes('@') || !password) throw new Error('Enter your email and password.')
+    const accounts = rawLocal.read<Record<string, true>>('mockaccounts', {})
+    const role: Role = clean.startsWith('admin@') ? 'admin' : clean.startsWith('staff@') ? 'staff' : 'student'
+    if (role === 'student' && !accounts[clean]) {
+      throw new Error("That email and password don't match an account. Demo: staff@demo.test or admin@demo.test, any password.")
+    }
     const user: AuthUser = { id: `user-${hash(clean)}`, email: clean, isAnonymous: false }
     setAuth({ user, role, confirmed_18_at: new Date().toISOString() })
+    return user
+  },
+
+  async signUp(email, password) {
+    await network(500)
+    const clean = email.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean)) throw new Error('Enter a valid email address.')
+    if (password.length < 8) throw new Error('Use a password of at least 8 characters.')
+    const accounts = rawLocal.read<Record<string, true>>('mockaccounts', {})
+    if (accounts[clean] || clean.startsWith('staff@') || clean.startsWith('admin@')) {
+      throw new Error('There is already an account with this email. Log in instead.')
+    }
+    rawLocal.write('mockaccounts', { ...accounts, [clean]: true })
+    const user: AuthUser = { id: `user-${hash(clean)}`, email: clean, isAnonymous: false }
+    setAuth({ user, role: 'student', confirmed_18_at: new Date().toISOString() })
     return user
   },
 

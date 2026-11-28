@@ -5,7 +5,7 @@ import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-lea
 
 const PIN = L.divIcon({
   className: 'pin-wrap',
-  html: '<div class="pin pin--live"><span>Here</span></div>',
+  html: '<div class="pin pin--new"><span>New venue</span></div>',
   iconSize: [0, 0],
   iconAnchor: [0, 0],
 })

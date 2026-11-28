@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AgeGate } from './components/AgeGate'
 import { SiteFooter, SiteHeader } from './components/SiteChrome'
 import { Loading } from './components/States'
+import { CityProvider } from './lib/city'
 import { CONFIG_ERROR, USE_MOCKS } from './lib/config'
-import { getAgeAnswer, setAgeAnswer, type AgeAnswer } from './lib/storage'
+import { getAgeAnswer, getWelcomed, setAgeAnswer, type AgeAnswer } from './lib/storage'
 import About from './pages/About'
 import NotFound from './pages/NotFound'
 import Tonight from './pages/Tonight'
@@ -13,7 +14,9 @@ const Week = lazy(() => import('./pages/Week'))
 const Saved = lazy(() => import('./pages/Saved'))
 const Deal = lazy(() => import('./pages/Deal'))
 const Checkin = lazy(() => import('./pages/Checkin'))
-const AddDeal = lazy(() => import('./pages/AddDeal'))
+const Login = lazy(() => import('./pages/Login'))
+const Friends = lazy(() => import('./pages/Friends'))
+const PubCrawl = lazy(() => import('./pages/PubCrawl'))
 const VenueDashboard = lazy(() => import('./pages/VenueDashboard'))
 const Admin = lazy(() => import('./pages/Admin'))
 
@@ -23,8 +26,10 @@ const TITLES: [RegExp, string][] = [
   [/^\/saved/, 'Saved'],
   [/^\/deal\/[^/]+\/checkin/, 'Show at the bar'],
   [/^\/deal\//, 'Deal'],
-  [/^\/add/, 'Add a deal'],
-  [/^\/venue/, 'For venues'],
+  [/^\/login/, 'Log in'],
+  [/^\/friends/, 'Friends'],
+  [/^\/crawl/, 'Pub crawl'],
+  [/^\/venue/, 'Venue'],
   [/^\/admin/, 'Admin'],
   [/^\/about/, 'How it works'],
 ]
@@ -32,6 +37,12 @@ const TITLES: [RegExp, string][] = [
 /** The check-in code is shown full screen, without the site header and footer. */
 function isBare(pathname: string): boolean {
   return /^\/deal\/[^/]+\/checkin\/?$/.test(pathname)
+}
+
+/** First visit after the 18+ check: show the login page once. */
+function Home() {
+  if (!getWelcomed()) return <Navigate to="/login" replace />
+  return <Tonight />
 }
 
 function Shell() {
@@ -44,7 +55,7 @@ function Shell() {
     if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)
     const title = TITLES.find(([pattern]) => pattern.test(pathname))?.[1]
-    document.title = title ? `${title} · NCL Deals` : 'NCL Deals'
+    document.title = title ? `${title} · NorBea` : 'NorBea'
   }, [pathname, hash])
 
   return (
@@ -55,12 +66,14 @@ function Shell() {
       <main className="site__main">
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/" element={<Tonight />} />
+            <Route path="/" element={<Home />} />
             <Route path="/week" element={<Week />} />
             <Route path="/saved" element={<Saved />} />
             <Route path="/deal/:id" element={<Deal />} />
             <Route path="/deal/:id/checkin" element={<Checkin />} />
-            <Route path="/add" element={<AddDeal />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/friends" element={<Friends />} />
+            <Route path="/crawl" element={<PubCrawl />} />
             <Route path="/venue" element={<VenueDashboard />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/about" element={<About />} />
@@ -90,7 +103,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Shell />
+      <CityProvider>
+        <Shell />
+      </CityProvider>
     </BrowserRouter>
   )
 }

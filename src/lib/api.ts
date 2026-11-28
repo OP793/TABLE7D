@@ -51,6 +51,7 @@ export interface Api {
   onAuthChange(callback: (user: AuthUser | null) => void): () => void
   signInAnonymously(): Promise<AuthUser>
   signInWithPassword(email: string, password: string): Promise<AuthUser>
+  signUp(email: string, password: string): Promise<AuthUser>
   signOut(): Promise<void>
   getProfile(): Promise<Profile | null>
 }
@@ -329,6 +330,14 @@ const liveApi: Api = {
     return toAuthUser(data.user)!
   },
 
+  signUp: async (email, password) => {
+    const { data, error } = await (await sb()).auth.signUp({ email, password })
+    if (error) fail(error, 'Could not create your account.')
+    // With email confirmation on, there is no session until the link is clicked.
+    if (!data.session || !data.user) throw new Error('Check your email to confirm your account, then log in.')
+    return toAuthUser(data.user)!
+  },
+
   signOut: async () => {
     const { error } = await (await sb()).auth.signOut()
     if (error) fail(error, 'Could not sign out.')
@@ -464,15 +473,4 @@ export async function confirmDeal(dealId: string, stillOn: boolean): Promise<voi
 export async function startCheckin(dealId: string): Promise<StartCheckinResult> {
   await ensureStudent()
   return api.startCheckin(dealId)
-}
-
-export async function submitPoster(image: Blob, input: Omit<ExtractDealInput, 'image_path'>): Promise<ExtractDealResult> {
-  await ensureStudent()
-  const path = await api.uploadPoster(image)
-  return api.extractDeal({ ...input, image_path: path })
-}
-
-export async function submitPostText(input: ExtractDealInput): Promise<ExtractDealResult> {
-  await ensureStudent()
-  return api.extractDeal(input)
 }

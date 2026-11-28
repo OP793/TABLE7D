@@ -40,6 +40,26 @@ export function setAgeAnswer(answer: AgeAnswer): void {
   write(local, 'age', answer ?? undefined)
 }
 
+// First visit: the login page is shown once, until the visitor picks an option.
+
+export function getWelcomed(): boolean {
+  return read<boolean>(local, 'welcomed', false)
+}
+
+export function setWelcomed(): void {
+  write(local, 'welcomed', true)
+}
+
+// Friends + pub crawl prototypes (kept on this device only) ------------------
+
+export function readLocal<T>(key: string, fallback: T): T {
+  return read<T>(local, key, fallback)
+}
+
+export function writeLocal(key: string, value: unknown): void {
+  write(local, key, value)
+}
+
 // City ----------------------------------------------------------------------
 
 export function getCity(): CitySlug {

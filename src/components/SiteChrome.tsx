@@ -1,28 +1,93 @@
-import { Link, NavLink } from 'react-router'
+import { useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router'
+import { api } from '../lib/api'
+import { CITY_LIST, isCity } from '../lib/cities'
+import { useCity } from '../lib/city'
+import { useAuth } from '../lib/hooks'
 
 const NAV = [
   { to: '/', label: 'Tonight', end: true },
   { to: '/week', label: 'This week', end: false },
-  { to: '/add', label: 'Add a deal', end: false },
+  { to: '/crawl', label: 'Pub crawl', end: false },
+  { to: '/friends', label: 'Friends', end: false },
   { to: '/saved', label: 'Saved', end: false },
   { to: '/about', label: 'How it works', end: false },
 ]
 
+export function BrandMark({ size = 30 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
+      <defs>
+        <mask id={`moon-${size}`}>
+          <rect width="64" height="64" fill="#fff" />
+          <circle cx="39.5" cy="25.5" r="13" fill="#000" />
+        </mask>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#2a2139" />
+      <circle cx="30" cy="34" r="16" fill="#ffffff" mask={`url(#moon-${size})`} />
+    </svg>
+  )
+}
+
 function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="NCL Deals home">
-      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
-        <defs>
-          <mask id="brand-moon">
-            <rect width="64" height="64" fill="#fff" />
-            <circle cx="39.5" cy="25.5" r="13" fill="#000" />
-          </mask>
-        </defs>
-        <rect width="64" height="64" rx="14" fill="#20242d" />
-        <circle cx="30" cy="34" r="16" fill="#ffc94d" mask="url(#brand-moon)" />
-      </svg>
-      <span>NCL Deals</span>
+    <Link to="/" className="brand" aria-label="NorBea home">
+      <BrandMark />
+      <span>NorBea</span>
     </Link>
+  )
+}
+
+function CitySelect() {
+  const { city, setCity } = useCity()
+  return (
+    <label className="city-select">
+      <span className="visually-hidden">City</span>
+      <select
+        value={city}
+        onChange={(e) => {
+          if (isCity(e.target.value)) setCity(e.target.value)
+        }}
+      >
+        {CITY_LIST.map((c) => (
+          <option key={c.slug} value={c.slug}>
+            {c.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function AccountLink() {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const signedIn = Boolean(auth.user && !auth.user.isAnonymous)
+
+  if (auth.loading) return <span className="account-link account-link--placeholder" />
+  if (!signedIn) {
+    return (
+      <Link to="/login" className="btn btn--small btn--ghost account-link">
+        Log in
+      </Link>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="btn btn--small btn--ghost account-link"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true)
+        api
+          .signOut()
+          .then(() => navigate('/'))
+          .finally(() => setBusy(false))
+      }}
+    >
+      Log out
+    </button>
   )
 }
 
@@ -38,9 +103,10 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        <Link to="/venue" className="btn btn--small btn--ghost site-header__venues">
-          For venues
-        </Link>
+        <div className="site-header__right">
+          <CitySelect />
+          <AccountLink />
+        </div>
       </div>
     </header>
   )
@@ -49,24 +115,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="site-footer__inner">
-        <div className="site-footer__about">
-          <Brand />
-          <p>What's cheap tonight at independent pubs and bars in Newcastle, with Durham next. Free for students.</p>
-        </div>
-        <nav className="site-footer__links" aria-label="Footer">
-          <Link to="/about">How it works</Link>
-          <Link to="/about#privacy">Privacy</Link>
-          <Link to="/add">Add a deal</Link>
-          <Link to="/venue">For venues</Link>
-          <a href="https://www.drinkaware.co.uk" target="_blank" rel="noreferrer">
-            drinkaware.co.uk
-          </a>
-        </nav>
-        <p className="site-footer__small">
-          18+ only. Featured deals are paid for by venues and always labelled. Please drink responsibly.
-        </p>
-      </div>
+      <p>18+ only. Drink responsibly.</p>
     </footer>
   )
 }

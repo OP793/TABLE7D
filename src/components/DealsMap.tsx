@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { useEffect, useMemo } from 'react'
-import { CircleMarker, MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
 import { formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
@@ -91,7 +91,6 @@ interface Props {
   deals: DealRow[]
   center: [number, number]
   zoom: number
-  userPos?: [number, number] | null
   /** Small, non-interactive-ish map for the deal page. */
   compact?: boolean
   className?: string
@@ -99,12 +98,10 @@ interface Props {
   highlightVenueId?: string | null
 }
 
-export function DealsMap({ deals, center, zoom, userPos, compact = false, className, highlightVenueId }: Props) {
+/** Map of deals. The only markers are price pins for venues. */
+export function DealsMap({ deals, center, zoom, compact = false, className, highlightVenueId }: Props) {
   const groups = useMemo(() => groupByVenue(deals), [deals])
-  const points = useMemo<[number, number][]>(
-    () => [...groups.map((g) => [g.lat, g.lng] as [number, number]), ...(userPos ? [userPos] : [])],
-    [groups, userPos],
-  )
+  const points = useMemo<[number, number][]>(() => groups.map((g) => [g.lat, g.lng] as [number, number]), [groups])
 
   return (
     <div className={['deals-map', compact ? 'deals-map--compact' : '', className ?? ''].filter(Boolean).join(' ')}>
@@ -120,13 +117,6 @@ export function DealsMap({ deals, center, zoom, userPos, compact = false, classN
         <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxZoom={19} />
         <FitToMarkers points={points} fallback={center} zoom={zoom} />
         <InvalidateOnResize />
-        {userPos && (
-          <CircleMarker
-            center={userPos}
-            radius={8}
-            pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#4da3ff', fillOpacity: 1 }}
-          />
-        )}
         {groups.map((group) =>
           compact ? (
             <Marker key={group.venueId} position={[group.lat, group.lng]} icon={pinIcon(group)} interactive={false} />

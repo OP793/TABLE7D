@@ -188,7 +188,7 @@
 }
 
 .still-on__thanks {
-  color: var(--success);
+  color: var(--accent-2);
   font-weight: 700;
 }
 
@@ -238,7 +238,7 @@
 }
 
 .checkin__close:hover {
-  background: #2c313c;
+  background: #2c2342;
 }
 
 .checkin__deal {

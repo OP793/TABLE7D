@@ -128,15 +128,6 @@ export default function Deal() {
               aria-pressed={saved}
               onClick={onSave}
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path
-                  d="M6 3h12v18l-6-4-6 4V3Z"
-                  fill={saved ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-              </svg>
               {saved ? 'Saved' : 'Save for later'}
             </button>
             <p className="deal__how">You'll get a 4-digit code. Show it to the staff and they'll type it in.</p>

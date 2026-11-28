@@ -7,9 +7,10 @@
   },
   "scripts": {
     "test": "node --test --test-reporter=spec \"tests/**/*.test.ts\"",
-    "import:venues": "node --env-file=.env scripts/import-venues.ts",
-    "seed:users": "node --env-file=.env scripts/seed-users.ts",
-    "smoke": "node --env-file=.env scripts/smoke-test.ts",
+    "import:venues": "node --env-file-if-exists=.env scripts/import-venues.ts",
+    "seed:users": "node --env-file-if-exists=.env scripts/seed-users.ts",
+    "smoke": "node --env-file-if-exists=.env scripts/smoke-test.ts",
+    "make:poster": "node scripts/make-sample-poster.ts",
     "gen:types": "supabase gen types typescript --schema public --remote > src/types/database.ts"
   },
   "devDependencies": {

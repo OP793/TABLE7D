@@ -642,6 +642,84 @@
       "end": null,
       "description": "Double vodka, gin, rum, tequila or amaretto for £6, all day Sunday to Thursday. Listed from 5pm because the post gives no opening time. Collected by Sam.",
       "source": "Phoenix Bar Instagram (screenshot from Sam), Nov 2026"
+    },
+    {
+      "venue": "bar-tropicana",
+      "title": "£1 Jägerbombs",
+      "category": "drinks",
+      "price_pence": 100,
+      "items": [
+        "Jägerbomb"
+      ],
+      "days": [
+        1,
+        4
+      ],
+      "start": "17:00",
+      "end": "00:00",
+      "description": "£1 Jägerbombs every Monday and Thursday, until midnight. Listed from 5pm because the post gives no start time.",
+      "source": "Bar Tropicana Instagram (screenshot), Nov 2026; days confirmed by Oliver"
+    },
+    {
+      "venue": "bar-blanc",
+      "title": "£2 shots",
+      "category": "drinks",
+      "price_pence": 200,
+      "items": [
+        "Jägerbomb",
+        "Sambuca",
+        "Sourz"
+      ],
+      "days": [
+        5,
+        6
+      ],
+      "start": "17:00",
+      "end": null,
+      "description": "£2 shots on Fridays and Saturdays: Jägerbombs, Sambuca and Sourz. Listed from 5pm because the post gives no times. Collected by Sam.",
+      "source": "Bar Blanc Instagram (screenshot from Sam), Sep 2026"
+    },
+    {
+      "venue": "slug-and-lettuce-newcastle-central",
+      "title": "Students: £3 shots & bombs",
+      "category": "drinks",
+      "price_pence": 300,
+      "items": [
+        "Brat Bomb",
+        "Skittlebomb",
+        "Jägerbomb",
+        "Firebomb",
+        "Southern Bomb",
+        "Baby Guinness"
+      ],
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7
+      ],
+      "start": "12:00",
+      "end": null,
+      "description": "Shots and bombs for £3, Sunday to Friday. Verify your student status in the MiXR app.",
+      "source": "https://www.slugandlettuce.co.uk/bars/central-newcastle/offers/student-bar"
+    },
+    {
+      "venue": "thecut-newcastle",
+      "title": "Blur Tuesdays: £3 J-bombs",
+      "category": "drinks",
+      "price_pence": 300,
+      "items": [
+        "J-bomb"
+      ],
+      "days": [
+        2
+      ],
+      "start": "23:00",
+      "end": "03:00",
+      "description": "Blur student night, Tuesdays 11pm to 3am: £3 J-bombs. 18+, ID required. Listing dated 6 Oct 2026, weekly.",
+      "source": "https://www.fatsoma.com/e/isk8wv6o/blur-tuesdays-not-your-usual-student-night"
     }
   ]
 }

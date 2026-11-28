@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {
   MAX_CANDIDATES,
   SAFETY_TIPS,
+  bestRoutes,
   buildCrawlRequest,
   dealWindow,
   greedyChoices,
   parseCrawlInput,
   pickCandidates,
   readCrawlCall,
+  routeScore,
   scheduleRoute,
   walkMinutes,
 } from '../supabase/functions/plan-crawl/crawl.ts';
@@ -256,4 +258,41 @@ test('readCrawlCall: refusals and missing routes are errors; heavy-drinking word
   assert.deepEqual(answer.choices.map((c) => [c.key, c.stay, c.note]), [['D1', 45, 'Great pints.'], ['D2', 60, '']]);
   assert.equal(answer.warnings.length, 1);
   assert.ok(SAFETY_TIPS.some((tip) => /Ask for Angela/.test(tip)));
+});
+
+test('the route search picks short, time-aware routes', () => {
+  // An early happy hour far from the other two, ending at 21:00, should go first, not last.
+  const early = listing('wharf', { title: 'Early happy hour', start_time: '18:00:00', end_time: '21:00:00' });
+  const candidates = pickCandidates(
+    [listing('arms'), listing('lounge'), early, listing('tap', { start_time: '22:00:00', end_time: '02:00:00' })],
+    input(),
+    at('20:00'),
+  );
+  const routes = bestRoutes(candidates, input({ stops: 3 }), at('20:00'));
+  assert.ok(routes.length >= 1);
+  const names = routes[0].map((c) => candidates.find((x) => x.key === c.key)!.venue_name);
+  assert.equal(names.length, 3);
+  assert.equal(names[0], 'Staging Wharf', 'the deal ending soonest comes first');
+  // Every suggested route must schedule without dropping stops.
+  for (const route of routes) {
+    const { stops } = scheduleRoute(route, candidates, input({ stops: 3 }), at('20:00'));
+    assert.equal(stops.length, route.length);
+  }
+  // A zig-zag order scores worse than the best one.
+  const best = scheduleRoute(routes[0], candidates, input({ stops: 3 }), at('20:00')).stops;
+  const zigzag = scheduleRoute(
+    [keyOf(candidates, 'arms'), keyOf(candidates, 'wharf'), keyOf(candidates, 'lounge')].map((key) => ({ key, stay: 45, note: '' })),
+    candidates,
+    input({ stops: 3 }),
+    at('20:00'),
+  ).stops;
+  assert.ok(routeScore(best, input({ stops: 3 }), at('20:00')) <= routeScore(zigzag, input({ stops: 3 }), at('20:00')));
+});
+
+test('the route search respects the budget and the 30-minute walk limit', () => {
+  const far = { ...listing('arms'), venue_id: 'venue-durham', venue_name: 'Far Away', lat: 54.776, lng: -1.575, price_pence: 100 };
+  const candidates = pickCandidates([listing('arms'), listing('lounge'), listing('wharf'), far], input(), at('20:00'));
+  for (const route of bestRoutes(candidates, input({ stops: 3 }), at('20:00'))) {
+    assert.ok(!route.some((c) => candidates.find((x) => x.key === c.key)!.venue_name === 'Far Away'));
+  }
 });

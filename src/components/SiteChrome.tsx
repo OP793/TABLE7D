@@ -14,16 +14,20 @@ const NAV = [
 ]
 
 export function BrandMark({ size = 30 }: { size?: number }) {
+  // A map pin with a crescent moon: deals, tonight. Same drawing as public/favicon.svg.
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true">
       <defs>
         <mask id={`moon-${size}`}>
           <rect width="64" height="64" fill="#fff" />
-          <circle cx="39.5" cy="25.5" r="13" fill="#000" />
+          <circle cx="34.375" cy="24.625" r="4.44" fill="#000" />
         </mask>
       </defs>
       <rect width="64" height="64" rx="14" fill="#202024" />
-      <circle cx="30" cy="34" r="16" fill="#ffffff" mask={`url(#moon-${size})`} />
+      <g transform="translate(32 32) scale(1.55) translate(-32 -32)">
+        <path d="M24.5 17.25H39.5A4.5 4.5 0 0 1 44 21.75V33.75L33.1 45.47Q32 46.65 30.9 45.47L20 33.75V21.75A4.5 4.5 0 0 1 24.5 17.25Z" fill="#f0b440" />
+        <circle cx="31.875" cy="27.125" r="5.625" fill="#202024" mask={`url(#moon-${size})`} />
+      </g>
     </svg>
   )
 }

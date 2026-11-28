@@ -52,7 +52,16 @@ insert into public.deals (
    '{"entry"}', '{6}', '22:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '2 days'),
   ('de000000-0000-4000-8000-000000000009', '0d000000-0000-4000-8000-000000000006',
    'Free entry with student ID', 'Thursday student night, 10pm to 3am. Demo deal.', 'entry', 0,
-   '{"entry"}', '{4}', '22:00', '03:00', current_date - 30, 'manual', 'live', now() - interval '3 days')
+   '{"entry"}', '{4}', '22:00', '03:00', current_date - 30, 'manual', 'live', now() - interval '3 days'),
+  ('de000000-0000-4000-8000-000000000010', '0d000000-0000-4000-8000-000000000005',
+   '£3.50 pints of pale', 'House pale ale on Mondays. Demo deal.', 'drinks', 350,
+   '{"pint of pale ale"}', '{1}', '17:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '2 days'),
+  ('de000000-0000-4000-8000-000000000011', '0d000000-0000-4000-8000-000000000003',
+   'Midweek £3 ciders', 'Any cider on draught. Demo deal.', 'drinks', 300,
+   '{"pint of cider"}', '{3}', '19:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '1 day'),
+  ('de000000-0000-4000-8000-000000000012', '0d000000-0000-4000-8000-000000000001',
+   'Fish & chips and a pint £10', 'Friday supper deal. Demo deal.', 'food', 1000,
+   '{"fish and chips","pint of house lager"}', '{5}', '17:00', '21:00', current_date - 30, 'manual', 'live', now() - interval '2 days')
 on conflict (id) do update
   set venue_id = excluded.venue_id, title = excluded.title, description = excluded.description,
       category = excluded.category, price_pence = excluded.price_pence, items = excluded.items,

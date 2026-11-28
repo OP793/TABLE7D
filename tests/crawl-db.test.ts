@@ -76,3 +76,14 @@ test('crawl_candidates: the night\'s deals minus flagged ones and venues without
   const after = await candidates(saturday);
   assert.deepEqual(after.map((c) => c.venue_name).sort(), ['Lorem Ipsum Lounge', 'The Dummy Data Tap']);
 });
+
+test('seed: every night has deals at two or more venues, so a crawl can always be planned', async () => {
+  const { rows } = await db.query<{ day: number; venues: number }>(
+    `select d.day, count(distinct deals.venue_id)::int as venues
+       from generate_series(1, 7) as d(day)
+       left join public.deals on deals.status = 'live' and d.day = any (deals.days_of_week)
+                             and deals.id::text like 'de000000-%' -- seed deals only
+      group by d.day order by d.day`,
+  );
+  for (const row of rows) assert.ok(row.venues >= 2, `ISO day ${row.day} has ${row.venues} venue(s)`);
+});

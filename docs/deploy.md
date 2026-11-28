@@ -16,7 +16,8 @@ npx supabase link --project-ref <project-ref>
 npx supabase db push --remote --dry-run
 npx supabase db push --remote
 
-# 3. Demo data: 2 cities, 6 fictional venues, 9 deals, 1 featured slot. Safe to re-run.
+# 3. Demo data: 2 cities, 6 fictional venues, 12 deals (2+ venues every night), 1 featured slot,
+#    2 fictional societies with upcoming events. Safe to re-run (it also refreshes the dates).
 npx supabase db query --remote -f supabase/seed.sql
 
 # 4. Edge function secrets, read from a git-ignored file so the key never lands in shell history.
@@ -25,9 +26,9 @@ npx supabase db query --remote -f supabase/seed.sql
 #      CLAUDE_MODEL=claude-sonnet-5-5
 npx supabase secrets set --env-file supabase/functions/.env
 
-# 5. Deploy the function. It checks the caller's JWT itself, hence --no-verify-jwt;
+# 5. Deploy both functions. They check the caller's JWT themselves, hence --no-verify-jwt;
 #    --use-api bundles on Supabase's side, so Docker isn't needed.
-npx supabase functions deploy extract-deal --no-verify-jwt --use-api
+npx supabase functions deploy extract-deal plan-crawl --no-verify-jwt --use-api
 
 # 6. Regenerate the front-end types from the live schema (overwrites src/types/database.ts).
 npm run gen:types
@@ -41,12 +42,12 @@ npm run gen:types
 
 ```bash
 cp .env.example .env             # then fill in SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
-npm test                         # 78 local tests, no network
+npm test                         # all local tests, no network
 npm run seed:users               # prints admin / staff / student demo logins (new passwords each run)
 npm run smoke                    # the full loop against the hosted project; cleans up after itself
 ```
 
-The smoke test uploads `scripts/fixtures/sample-poster.png` (a fictional poster for the demo venue "The Placeholder Arms"), runs extract-deal (one model call, a few pence), approves the draft, checks it is in `deals_tonight`, starts and redeems a check-in, waits for the Realtime event and checks that `venue_stats` went up by one.
+The smoke test uploads `scripts/fixtures/sample-poster.png` (a fictional poster for the demo venue "The Placeholder Arms"), runs extract-deal, approves the draft, checks it is in `deals_tonight`, starts and redeems a check-in, waits for the Realtime event and checks that `venue_stats` went up by one. Then it plans a crawl for tomorrow night with plan-crawl, registers a society, shares the crawl as a society event, and checks that a signed-out visitor can see the event and open the crawl. Two model calls in all, a few pence.
 
 Real venues: fill in a copy of `supabase/seed/venues_template.csv`, then
 `npm run import:venues -- path/to/venues.csv --dry-run` and run it again without `--dry-run`.
@@ -57,6 +58,7 @@ Real venues: fill in a copy of `supabase/seed/venues_template.csv`, then
 |---|---|
 | `db push` says a migration failed on `auth.users` or `storage.objects` | Paste the failing statement into the SQL editor (which runs as `postgres`) and tell the backend owner. |
 | extract-deal returns 503 "not set up" | `ANTHROPIC_API_KEY` is missing: step 4, then redeploy (step 5). |
+| plan-crawl answers but every crawl says "Used the simple planner" | Same cause: the AI isn't reachable, so the non-AI planner is filling in. Check step 4 and the function logs. |
 | extract-deal returns 401 | The front end isn't signed in. Call `supabase.auth.signInAnonymously()` first. |
 | `seed:users` can't create users | The project may reject the `demo.test` email domain. Set `SEED_EMAIL_DOMAIN` in `.env`. |
 | No Realtime events | Check the `checkin_events` table is in the `supabase_realtime` publication (Database → Publications) and the dashboard user is staff of that venue. |

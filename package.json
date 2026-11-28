@@ -1,0 +1,20 @@
+{
+  "name": "ncl-deals-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.ts\"",
+    "import:venues": "node --env-file=.env scripts/import-venues.ts",
+    "seed:users": "node --env-file=.env scripts/seed-users.ts",
+    "smoke": "node --env-file=.env scripts/smoke-test.ts",
+    "gen:types": "supabase gen types typescript --schema public --remote > src/types/database.ts"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@supabase/supabase-js": "^2.119.2",
+    "supabase": "^3.4.0"
+  }
+}

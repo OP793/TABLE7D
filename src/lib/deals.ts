@@ -4,6 +4,11 @@ import { CATEGORY_LABELS, distanceKm } from './format'
 
 export type SortMode = 'default' | 'closest' | 'best'
 
+/** Deals whose venue has coordinates (venues can be added before their location is known). */
+export function hasCoords<T extends { lat: number | null; lng: number | null }>(row: T): row is T & { lat: number; lng: number } {
+  return typeof row.lat === 'number' && typeof row.lng === 'number' && Number.isFinite(row.lat) && Number.isFinite(row.lng)
+}
+
 /**
  * - default: featured first (clearly labelled), then live now, then start time
  * - closest: nearest first (needs a location)
@@ -12,7 +17,9 @@ export type SortMode = 'default' | 'closest' | 'best'
 export function sortDeals(deals: DealRow[], mode: SortMode = 'default', userPos?: [number, number] | null): DealRow[] {
   const copy = [...deals]
   if (mode === 'closest' && userPos) {
-    return copy.sort((a, b) => distanceKm(userPos, [a.lat, a.lng]) - distanceKm(userPos, [b.lat, b.lng]))
+    // Venues without a location go last.
+    const away = (d: DealRow) => (hasCoords(d) ? distanceKm(userPos, [d.lat, d.lng]) : Number.POSITIVE_INFINITY)
+    return copy.sort((a, b) => away(a) - away(b))
   }
   if (mode === 'best') {
     const price = (d: DealRow) => (d.price_pence === null ? Number.POSITIVE_INFINITY : d.price_pence)

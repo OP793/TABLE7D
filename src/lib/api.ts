@@ -1,8 +1,10 @@
-// Every backend call goes through this file. With VITE_USE_MOCKS=true the
-// same interface is served by typed fixtures in ./mocks, so the UI never waits
-// on the backend.
+// Every backend call goes through this file. With VITE_USE_MOCKS=true the same interface is
+// served by typed fixtures in ./mocks; otherwise it talks to the Supabase backend (hosted, or the
+// local one from `npm run backend:local`) through a client typed with the backend's generated
+// types (src/types/database.ts), so a wrong table, column or RPC argument fails the build.
 
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js'
+import type { Database } from '../types/database'
 import type {
   AuthUser,
   CheckinRow,
@@ -12,9 +14,17 @@ import type {
   DraftDealRow,
   ExtractDealInput,
   ExtractDealResult,
+  MySociety,
+  NewSociety,
+  NewSocietyEvent,
   NewVenue,
+  PlanCrawlInput,
+  PlanCrawlResult,
+  PlannedCrawl,
   Profile,
   RedeemResult,
+  Society,
+  SocietyEvent,
   StartCheckinResult,
   Venue,
   VenueStatsRow,
@@ -23,13 +33,14 @@ import {
   toDealRow,
   toDraftRow,
   toExtractResult,
+  toPlannedCrawl,
   toProfile,
+  toSociety,
+  toSocietyEvent,
   toStatsRow,
   venueSlug,
   type DraftRowFromDb,
   type ExtractResponse,
-  type ListingRow,
-  type StatsRow,
 } from './backendMap'
 import { CONFIG_ERROR, SUPABASE_ANON_KEY, SUPABASE_URL, USE_MOCKS } from './config'
 import { addDays, localDate, nightOf } from './format'
@@ -44,11 +55,11 @@ export interface Api {
   confirmDeal(dealId: string, stillOn: boolean): Promise<void>
   startCheckin(dealId: string): Promise<StartCheckinResult>
   getCheckin(checkinId: string): Promise<CheckinRow | null>
-  /** Calls onChange with the latest row (Realtime + polling). Returns unsubscribe. */
+  /** Calls onChange with the latest row (polls every 3 s). Returns unsubscribe. */
   watchCheckin(checkinId: string, onChange: (row: CheckinRow) => void): () => void
   redeemCheckin(venueId: string, code: string): Promise<RedeemResult>
   venueStats(venueId: string, from: string, to: string): Promise<VenueStatsRow[]>
-  /** Calls onInsert for each new checkin_events row. Returns unsubscribe. */
+  /** Calls onInsert for each new checkin_events row (Realtime). Returns unsubscribe. */
   watchVenueCheckins(venueId: string, onInsert: () => void, onStatus?: (live: boolean) => void): () => void
   listVenues(city?: CitySlug): Promise<Venue[]>
   createVenue(venue: NewVenue): Promise<Venue>
@@ -56,9 +67,19 @@ export interface Api {
   uploadPoster(image: Blob): Promise<string>
   extractDeal(input: ExtractDealInput): Promise<ExtractDealResult>
   listDrafts(): Promise<DraftDealRow[]>
+  /** Admins: attach a venue to a draft before approving it. */
+  setDraftVenue(dealId: string, venueId: string): Promise<void>
   posterUrl(path: string): Promise<string | null>
   approveDeal(dealId: string, override: boolean): Promise<void>
   rejectDeal(dealId: string, reason: string): Promise<void>
+  societyEvents(city: CitySlug): Promise<SocietyEvent[]>
+  registerSociety(society: NewSociety): Promise<Society>
+  mySocieties(): Promise<MySociety[]>
+  postSocietyEvent(event: NewSocietyEvent): Promise<void>
+  planCrawl(input: PlanCrawlInput): Promise<PlanCrawlResult>
+  /** Make a planned crawl public so its link works for anyone. */
+  shareCrawl(crawlId: string): Promise<void>
+  getCrawl(crawlId: string): Promise<PlannedCrawl | null>
   getUser(): Promise<AuthUser | null>
   onAuthChange(callback: (user: AuthUser | null) => void): () => void
   signInAnonymously(): Promise<AuthUser>
@@ -72,32 +93,77 @@ export interface Api {
 // Errors
 // ---------------------------------------------------------------------------
 
+/** Backend messages are short and lower-case ("this deal is not on tonight"); tidy them for people. */
+function sentence(message: string): string {
+  const m = message.trim()
+  if (!m) return m
+  const first = m[0].toUpperCase() + m.slice(1)
+  return /[.!?)]$/.test(first) ? first : `${first}.`
+}
+
+/** Plain-English versions of errors people can actually hit. */
+function friendly(message: string): string {
+  if (/anonymous sign-?ins are disabled/i.test(message)) {
+    return 'Guest sign-in is turned off on the server. Ask the team to turn on anonymous sign-ins.'
+  }
+  if (/invalid login credentials/i.test(message)) return "That email and password don't match an account."
+  if (/user already registered/i.test(message)) return 'There is already an account with this email. Log in instead.'
+  if (/email not confirmed/i.test(message)) return 'Confirm your email first: check your inbox for the link.'
+  if (/failed to fetch|networkerror|load failed/i.test(message)) return "Couldn't reach the server. Check your connection and try again."
+  return sentence(message)
+}
+
 export function errorMessage(error: unknown): string {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return "You're offline. Check your connection and try again."
   }
-  if (error instanceof Error && error.message) return error.message
+  if (error instanceof Error && error.message) return friendly(error.message)
   if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
-    return error.message
+    return friendly(error.message)
   }
   return 'Something went wrong. Please try again.'
 }
 
-function fail(error: { message?: string } | null | undefined, fallback: string): never {
-  throw new Error(error?.message || fallback)
+class BackendError extends Error {
+  code: string | undefined
+  status: number | undefined
+  constructor(message: string, code?: string, status?: number) {
+    super(message)
+    this.code = code
+    this.status = status
+  }
+}
+
+function fail(error: { message?: string; code?: string; status?: number } | null | undefined, fallback: string): never {
+  throw new BackendError(friendly(error?.message || fallback), error?.code, error?.status)
+}
+
+/** The message from an edge function's error response ({ error: "…" }), if there is one. */
+async function functionError(error: unknown, fallback: string): Promise<never> {
+  let message = (error as { message?: string })?.message ?? fallback
+  let status: number | undefined
+  const context = (error as { context?: unknown }).context
+  if (context instanceof Response) {
+    status = context.status
+    const body = await context.json().catch(() => null)
+    if (body?.error) message = String(body.error)
+  }
+  throw new BackendError(friendly(message || fallback), undefined, status)
 }
 
 // ---------------------------------------------------------------------------
 // Live implementation (Supabase)
 // ---------------------------------------------------------------------------
 
-let clientPromise: Promise<SupabaseClient> | null = null
+type Client = SupabaseClient<Database>
+type Fns = Database['public']['Functions']
+let clientPromise: Promise<Client> | null = null
 
 /** The Supabase client, loaded on first use so it doesn't block the first paint. */
-function sb(): Promise<SupabaseClient> {
+function sb(): Promise<Client> {
   if (USE_MOCKS || CONFIG_ERROR) return Promise.reject(new Error(CONFIG_ERROR ?? 'Supabase is not configured.'))
   clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    createClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: true, autoRefreshToken: true },
     }),
   )
@@ -109,10 +175,17 @@ function toAuthUser(user: User | null | undefined): AuthUser | null {
   return { id: user.id, email: user.email ?? null, isAnonymous: Boolean(user.is_anonymous) }
 }
 
-async function rpc<T>(name: string, args?: Record<string, unknown>): Promise<T> {
-  const { data, error } = await (await sb()).rpc(name, args)
-  if (error) fail(error, `Request failed (${name}).`)
-  return data as T
+/** Typed RPC call: the name and arguments are checked against the backend's generated types. */
+async function rpc<N extends keyof Fns>(name: N, ...args: Fns[N]['Args'] extends never ? [] : [Fns[N]['Args']]): Promise<Fns[N]['Returns']> {
+  const client = await sb()
+  const call = client.rpc as unknown as (fn: string, params?: object) => PromiseLike<{
+    data: unknown
+    error: { message: string; code?: string } | null
+    status: number
+  }>
+  const { data, error, status } = await call.call(client, name as string, args[0] as object | undefined)
+  if (error) fail({ ...error, status }, `Request failed (${String(name)}).`)
+  return data as Fns[N]['Returns']
 }
 
 function uniqueTopic(base: string): string {
@@ -120,7 +193,7 @@ function uniqueTopic(base: string): string {
 }
 
 /** Subscribe to a Realtime channel once the client has loaded. Returns unsubscribe. */
-function subscribeLater(build: (client: SupabaseClient) => RealtimeChannel): () => void {
+function subscribeLater(build: (client: Client) => RealtimeChannel): () => void {
   let stopped = false
   let stop: (() => void) | null = null
   sb().then(
@@ -142,24 +215,26 @@ function posterKey(path: string): string {
   return path.replace(/^posters\//, '')
 }
 
-function normaliseRedeem(data: unknown): string {
-  const row = Array.isArray(data) ? data[0] : data
-  if (typeof row === 'string') return row
-  if (row && typeof row === 'object') {
-    const obj = row as Record<string, unknown>
-    const title = obj.deal_title ?? obj.title ?? obj.redeem_checkin
-    if (typeof title === 'string') return title
-  }
-  return 'Deal'
+type VenueFromDb = Database['public']['Tables']['venues']['Row']
+
+function toVenue(row: Pick<VenueFromDb, 'id' | 'name' | 'area' | 'lat' | 'lng' | 'city_id'>): Venue {
+  return { id: row.id, name: row.name, area: row.area ?? '', lat: row.lat, lng: row.lng, city: row.city_id, city_id: row.city_id }
+}
+
+const VENUE_COLUMNS = 'id, name, area, lat, lng, city_id'
+
+async function currentUserId(): Promise<string> {
+  const user = await liveApi.getUser()
+  if (!user) throw new BackendError('Sign in first.', 'PT401', 401)
+  return user.id
 }
 
 const liveApi: Api = {
-  // Listings come back with `deal_id`; map to the front end's `id`.
-  dealsTonight: (city) =>
-    rpc<ListingRow[]>('deals_tonight', { p_city: city }).then((rows) => (rows ?? []).map(toDealRow)),
+  // Listings come back with `deal_id` and nullable fields; toDealRow fills safe defaults.
+  dealsTonight: (city) => rpc('deals_tonight', { p_city: city }).then((rows) => (rows ?? []).map(toDealRow)),
 
   dealsForNight: (city, night) =>
-    rpc<ListingRow[]>('deals_for_night', { p_city: city, p_night: night }).then((rows) => (rows ?? []).map(toDealRow)),
+    rpc('deals_for_night', { p_city: city, p_night: night }).then((rows) => (rows ?? []).map(toDealRow)),
 
   logDealEvent: async (dealId, type) => {
     await rpc('log_deal_event', { p_deal_id: dealId, p_type: type })
@@ -174,50 +249,45 @@ const liveApi: Api = {
   },
 
   startCheckin: async (dealId) => {
-    const data = await rpc<StartCheckinResult | StartCheckinResult[]>('start_checkin', { p_deal_id: dealId })
-    const row = Array.isArray(data) ? data[0] : data
-    if (!row?.checkin_id || !row.code) throw new Error('Could not create a code. Please try again.')
-    return row
+    const rows = await rpc('start_checkin', { p_deal_id: dealId })
+    const row = Array.isArray(rows) ? rows[0] : (rows as unknown as StartCheckinResult | null)
+    if (!row?.checkin_id || !row.code) throw new BackendError('Could not create a code. Please try again.')
+    return {
+      checkin_id: row.checkin_id,
+      code: row.code,
+      expires_at: row.expires_at,
+      deal_title: row.deal_title ?? undefined,
+      venue_name: row.venue_name ?? undefined,
+    }
   },
 
   getCheckin: async (checkinId) => {
-    const { data, error } = await (await sb()).from('checkins').select('*').eq('id', checkinId).maybeSingle()
+    const { data, error } = await (await sb())
+      .from('checkins')
+      .select('id, deal_id, code, status, expires_at, redeemed_at, created_at')
+      .eq('id', checkinId)
+      .maybeSingle()
     if (error) fail(error, 'Could not check your code.')
-    return (data as CheckinRow | null) ?? null
+    return data ?? null
   },
 
+  // check-ins aren't streamed over Realtime (only checkin_events is), so poll the student's own row.
   watchCheckin: (checkinId, onChange) => {
-    const unsubscribe = subscribeLater((client) =>
-      client
-        .channel(uniqueTopic(`checkin:${checkinId}`))
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'checkins', filter: `id=eq.${checkinId}` },
-          (payload) => onChange(payload.new as CheckinRow),
-        )
-        .subscribe(),
-    )
-    // Polling fallback every 3s, in case Realtime is slow or not enabled.
     const timer = window.setInterval(() => {
       liveApi.getCheckin(checkinId).then((row) => row && onChange(row), () => {})
     }, 3000)
-    return () => {
-      window.clearInterval(timer)
-      unsubscribe()
-    }
+    return () => window.clearInterval(timer)
   },
 
   redeemCheckin: async (venueId, code) => {
     const { data, error } = await (await sb()).rpc('redeem_checkin', { p_venue_id: venueId, p_code: code })
-    if (error) return { ok: false, message: error.message || "That code didn't work." }
-    return { ok: true, dealTitle: normaliseRedeem(data) }
+    if (error) return { ok: false, message: friendly(error.message || "That code didn't work.") }
+    return { ok: true, dealTitle: typeof data === 'string' && data ? data : 'Deal' }
   },
 
   // venue_stats returns `night_date` and `redeemed`.
   venueStats: (venueId, from, to) =>
-    rpc<StatsRow[]>('venue_stats', { p_venue_id: venueId, p_from: from, p_to: to }).then((rows) =>
-      (rows ?? []).map(toStatsRow),
-    ),
+    rpc('venue_stats', { p_venue_id: venueId, p_from: from, p_to: to }).then((rows) => (rows ?? []).map(toStatsRow)),
 
   watchVenueCheckins: (venueId, onInsert, onStatus) =>
     subscribeLater((client) =>
@@ -233,46 +303,43 @@ const liveApi: Api = {
 
   // Venues belong to a city through `city_id` (the city slug, e.g. 'newcastle').
   listVenues: async (city) => {
-    let query = (await sb()).from('venues').select('*').order('name')
+    let query = (await sb()).from('venues').select(VENUE_COLUMNS).order('name')
     if (city) query = query.eq('city_id', city)
     const { data, error } = await query
     if (error) fail(error, 'Could not load venues.')
-    return (data ?? []) as Venue[]
+    return (data ?? []).map(toVenue)
   },
 
   // Inserts need `city_id` and a `slug`.
-  createVenue: async ({ city, ...venue }) => {
+  createVenue: async ({ city, name, area, lat, lng }) => {
     const { data, error } = await (await sb())
       .from('venues')
-      .insert({ ...venue, city_id: city, slug: venueSlug(venue.name) })
-      .select()
+      .insert({ city_id: city, name, slug: venueSlug(name), area: area || null, lat, lng })
+      .select(VENUE_COLUMNS)
       .single()
+    if (error?.code === '23505') throw new BackendError(`There is already a venue called ${name} in this city.`, error.code)
     if (error) fail(error, 'Could not create the venue.')
-    return data as Venue
+    return toVenue(data)
   },
 
+  // Staff → venues via venue_staff (two plain queries rather than an embed). Admins see every venue.
   myVenues: async () => {
-    // TODO(contract): confirm how staff are linked to venues. Assumes a
-    // venue_staff(user_id, venue_id) table; admins fall back to all venues.
-    const user = await liveApi.getUser()
-    if (!user) return []
-    const { data, error } = await (await sb())
-      .from('venue_staff')
-      .select('venue:venues(*)')
-      .eq('user_id', user.id)
-    if (!error && data && data.length > 0) {
-      return data.map((r) => (r as unknown as { venue: Venue }).venue).filter(Boolean)
-    }
+    const userId = await currentUserId()
     const profile = await liveApi.getProfile()
     if (profile?.role === 'admin') return liveApi.listVenues()
+    const client = await sb()
+    const { data: links, error } = await client.from('venue_staff').select('venue_id').eq('user_id', userId)
     if (error) fail(error, 'Could not load your venues.')
-    return []
+    const ids = (links ?? []).map((l) => l.venue_id)
+    if (ids.length === 0) return []
+    const { data, error: e2 } = await client.from('venues').select(VENUE_COLUMNS).in('id', ids).order('name')
+    if (e2) fail(e2, 'Could not load your venues.')
+    return (data ?? []).map(toVenue)
   },
 
   uploadPoster: async (image) => {
-    const user = await liveApi.getUser()
-    if (!user) throw new Error('Please try again: you are not signed in.')
-    const key = `${user.id}/${Date.now()}.jpg`
+    const userId = await currentUserId()
+    const key = `${userId}/${Date.now()}.jpg`
     const { error } = await (await sb()).storage.from('posters').upload(key, image, {
       contentType: 'image/jpeg',
       upsert: false,
@@ -283,15 +350,7 @@ const liveApi: Api = {
 
   extractDeal: async (input) => {
     const { data, error } = await (await sb()).functions.invoke('extract-deal', { body: input })
-    if (error) {
-      let message = error.message
-      const context = (error as { context?: unknown }).context
-      if (context instanceof Response) {
-        const body = await context.json().catch(() => null)
-        if (body?.error) message = String(body.error)
-      }
-      throw new Error(message || 'Could not read that deal.')
-    }
+    if (error) return functionError(error, 'Could not read that deal.')
     // venue_match comes back as { venue_id, venue_name, similarity }.
     return toExtractResult(data as ExtractResponse | null)
   },
@@ -304,7 +363,13 @@ const liveApi: Api = {
       .order('created_at', { ascending: false })
     if (error) fail(error, 'Could not load the review queue.')
     // The poster is `source_image_path`; drafts keep no source text or confidence.
-    return ((data ?? []) as DraftRowFromDb[]).map(toDraftRow)
+    return ((data ?? []) as unknown as DraftRowFromDb[]).map(toDraftRow)
+  },
+
+  setDraftVenue: async (dealId, venueId) => {
+    const { data, error } = await (await sb()).from('deals').update({ venue_id: venueId }).eq('id', dealId).select('id')
+    if (error) fail(error, 'Could not set the venue.')
+    if (!data?.length) throw new BackendError('Could not set the venue: only admins can edit drafts.')
   },
 
   posterUrl: async (path) => {
@@ -319,6 +384,74 @@ const liveApi: Api = {
 
   rejectDeal: async (dealId, reason) => {
     await rpc('reject_deal', { p_deal_id: dealId, p_reason: reason })
+  },
+
+  societyEvents: async (city) => (await rpc('upcoming_events', { p_city: city })).map(toSocietyEvent),
+
+  registerSociety: async ({ city, name, university, description, instagram, website }) => {
+    const row = await rpc('register_society', {
+      p_city: city,
+      p_name: name,
+      p_university: university || undefined,
+      p_description: description || undefined,
+      p_instagram: instagram ? instagram.replace(/^@/, '') : undefined,
+      p_website: website || undefined,
+    })
+    return toSociety(row as unknown as Database['public']['Tables']['societies']['Row'])
+  },
+
+  mySocieties: async () => {
+    const userId = await currentUserId()
+    const client = await sb()
+    const { data: links, error } = await client.from('society_members').select('society_id, role').eq('user_id', userId)
+    if (error) fail(error, 'Could not load your societies.')
+    if (!links?.length) return []
+    const { data, error: e2 } = await client
+      .from('societies')
+      .select('id, name, slug, university, description, verified')
+      .in('id', links.map((l) => l.society_id))
+      .order('name')
+    if (e2) fail(e2, 'Could not load your societies.')
+    const roles = new Map(links.map((l) => [l.society_id, l.role]))
+    return (data ?? []).map((s) => ({ ...toSociety(s), role: roles.get(s.id) ?? 'committee' }))
+  },
+
+  postSocietyEvent: async (event) => {
+    const { error } = await (await sb()).from('society_events').insert({
+      society_id: event.society_id,
+      title: event.title,
+      description: event.description || null,
+      starts_at: event.starts_at,
+      ends_at: event.ends_at || null,
+      venue_id: event.venue_id || null,
+      meeting_point: event.meeting_point || null,
+      ticket_url: event.ticket_url || null,
+      crawl_id: event.crawl_id || null,
+    })
+    if (error) fail(error, 'Could not post the event.')
+  },
+
+  planCrawl: async (input) => {
+    const { data, error } = await (await sb()).functions.invoke('plan-crawl', { body: input })
+    if (error) return functionError(error, 'Could not plan a crawl.')
+    const body = data as { crawl: Parameters<typeof toPlannedCrawl>[0]; estimated_spend_pence?: number; warnings?: string[] }
+    return {
+      crawl: toPlannedCrawl(body.crawl),
+      estimated_spend_pence: body.estimated_spend_pence ?? 0,
+      warnings: body.warnings ?? [],
+    }
+  },
+
+  shareCrawl: async (crawlId) => {
+    const { data, error } = await (await sb()).from('pub_crawls').update({ is_public: true }).eq('id', crawlId).select('id')
+    if (error) fail(error, 'Could not share the crawl.')
+    if (!data?.length) throw new BackendError('Could not share the crawl: only the person who planned it can share it.')
+  },
+
+  getCrawl: async (crawlId) => {
+    const { data, error } = await (await sb()).from('pub_crawls').select('*').eq('id', crawlId).maybeSingle()
+    if (error) fail(error, 'Could not load the crawl.')
+    return data ? toPlannedCrawl(data) : null
   },
 
   getUser: async () => {
@@ -359,7 +492,7 @@ const liveApi: Api = {
     const { data, error } = await (await sb()).auth.signUp({ email, password })
     if (error) fail(error, 'Could not create your account.')
     // With email confirmation on, there is no session until the link is clicked.
-    if (!data.session || !data.user) throw new Error('Check your email to confirm your account, then log in.')
+    if (!data.session || !data.user) throw new BackendError('Check your email to confirm your account, then log in.')
     return toAuthUser(data.user)!
   },
 
@@ -378,7 +511,7 @@ const liveApi: Api = {
       .maybeSingle()
     if (error) fail(error, 'Could not load your profile.')
     // The database calls staff `venue_staff`; the front end calls them `staff`.
-    return data ? toProfile(data as { id: string; role: string; confirmed_18_at: string | null }) : null
+    return data ? toProfile(data) : null
   },
 }
 
@@ -440,8 +573,8 @@ function findCached(id: string): DealRow | undefined {
 }
 
 /**
- * Fetch one deal. There is no single-deal RPC in the contract, so this checks
- * tonight's deals and then the coming week for the given city.
+ * Fetch one deal. There is no single-deal RPC, so this checks tonight's deals and then the
+ * coming week for the given city (see the backend issue asking for deal_by_id).
  */
 export async function getDeal(id: string, city: CitySlug): Promise<DealRow | null> {
   const tonight = await getDealsTonight(city)
@@ -460,7 +593,7 @@ export async function getDeal(id: string, city: CitySlug): Promise<DealRow | nul
 let studentReady: Promise<AuthUser> | null = null
 let confirmedFor: string | null = null
 
-/** Sign in anonymously the first time a student acts, then confirm 18+. */
+/** Sign in anonymously the first time a student acts, then confirm 18+ (backend: confirm_18). */
 export function ensureStudent(): Promise<AuthUser> {
   studentReady ??= (async () => {
     const user = (await api.getUser()) ?? (await api.signInAnonymously())
@@ -477,9 +610,8 @@ export function ensureStudent(): Promise<AuthUser> {
 }
 
 /**
- * Log one 'view' per deal per session. Never blocks or throws, and does not
- * force a sign-in just for browsing (relies on log_deal_event allowing the
- * anon role for views; if it doesn't, the call fails silently).
+ * Log one 'view' per deal per session. Never blocks or throws, and doesn't force a sign-in just
+ * for browsing (log_deal_event is open to everyone).
  */
 export function logView(dealId: string): void {
   if (!markViewed(dealId)) return
@@ -499,4 +631,16 @@ export async function confirmDeal(dealId: string, stillOn: boolean): Promise<voi
 export async function startCheckin(dealId: string): Promise<StartCheckinResult> {
   await ensureStudent()
   return api.startCheckin(dealId)
+}
+
+/** Plan a crawl with the backend planner (signed in + 18+). */
+export async function planCrawl(input: PlanCrawlInput): Promise<PlanCrawlResult> {
+  await ensureStudent()
+  return api.planCrawl(input)
+}
+
+/** Register a society (any signed-in user, anonymous is fine). */
+export async function registerSociety(society: NewSociety): Promise<Society> {
+  await ensureStudent()
+  return api.registerSociety(society)
 }

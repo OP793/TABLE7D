@@ -6,6 +6,7 @@ import { CardSkeletons, Empty, ErrorState } from '../components/States'
 import { getDealsTonight } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
+import { hasCoords } from '../lib/deals'
 import { distanceKm, formatPrice, formatTime, minutesOf, timeWindow } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import { getSharedCrawl, setSharedCrawl } from '../lib/social'
@@ -175,7 +176,8 @@ export default function PubCrawl() {
 
   const venues = useMemo<VenueOption[]>(() => {
     const map = new Map<string, VenueOption>()
-    for (const d of data?.deals ?? []) {
+    // Walking times need coordinates, so only venues with a location can join a route.
+    for (const d of (data?.deals ?? []).filter(hasCoords)) {
       const v = map.get(d.venue_id)
       if (v) v.deals.push(d)
       else map.set(d.venue_id, { id: d.venue_id, name: d.venue_name, area: d.area, lat: d.lat, lng: d.lng, deals: [d] })

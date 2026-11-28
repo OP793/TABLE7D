@@ -1,16 +1,58 @@
-// Maps the backend's row shapes (docs/api.md, src/types/database.ts on the
-// backend branches) onto the front end's types, so pages never see the
-// difference. Pure functions with type-only imports, so they can be tested
-// on their own.
+// Maps the backend's row shapes (src/types/database.ts, docs/api.md) onto the front end's types,
+// so pages never see the difference. Pure functions with type-only imports, so they can be
+// tested on their own.
 
-import type { DealRow, DraftDealRow, ExtractDealResult, Profile, Role, VenueStatsRow } from '../types/api'
+import type { Database } from '../types/database'
+import type {
+  CrawlStop,
+  DealCategory,
+  DealRow,
+  DraftDealRow,
+  ExtractDealResult,
+  PlannedCrawl,
+  Profile,
+  Role,
+  Society,
+  SocietyEvent,
+  VenueStatsRow,
+} from '../types/api'
 
-// 1. Listings: deals_tonight / deals_for_night return `deal_id`, not `id`.
-export type ListingRow = Omit<DealRow, 'id'> & { deal_id: string; venue_slug?: string }
+type Public = Database['public']
+export type ListingFromDb = Public['CompositeTypes']['deal_listing']
+export type EventFromDb = Public['Functions']['upcoming_events']['Returns'][number]
+export type CrawlFromDb = Public['Tables']['pub_crawls']['Row']
+export type SocietyFromDb = Public['Tables']['societies']['Row']
 
-export function toDealRow(row: ListingRow): DealRow {
-  const { deal_id, ...rest } = row
-  return { ...rest, id: deal_id }
+// 1. Listings: deals_tonight / deals_for_night return `deal_id` (not `id`). The composite type
+//    marks every field nullable, so fill safe defaults rather than trusting the shape.
+export type ListingRow = Partial<Omit<DealRow, 'id'>> & { deal_id: string | null; venue_slug?: string | null }
+
+const CATEGORIES: DealCategory[] = ['drinks', 'food', 'entry', 'other']
+
+export function toDealRow(row: ListingRow | ListingFromDb): DealRow {
+  const r = row as ListingFromDb
+  return {
+    id: r.deal_id ?? '',
+    venue_id: r.venue_id ?? '',
+    title: r.title ?? 'Deal',
+    description: r.description ?? null,
+    category: CATEGORIES.includes(r.category as DealCategory) ? (r.category as DealCategory) : 'other',
+    price_pence: r.price_pence ?? null,
+    items: r.items ?? [],
+    days_of_week: r.days_of_week ?? [],
+    start_time: r.start_time ?? '00:00:00',
+    end_time: r.end_time ?? null,
+    valid_from: r.valid_from ?? '',
+    valid_until: r.valid_until ?? null,
+    last_confirmed_at: r.last_confirmed_at ?? '',
+    venue_name: r.venue_name ?? 'Venue',
+    area: r.area ?? '',
+    lat: typeof r.lat === 'number' ? r.lat : null,
+    lng: typeof r.lng === 'number' ? r.lng : null,
+    live_now: Boolean(r.live_now),
+    days_since_confirmed: r.days_since_confirmed ?? 0,
+    featured: Boolean(r.featured),
+  }
 }
 
 // 2. venue_stats returns `night_date` and `redeemed`.
@@ -59,6 +101,16 @@ export function toDraftRow(row: DraftRowFromDb): DraftDealRow {
   }
 }
 
+/** Plain-English labels for the backend's compliance flag codes (docs/api.md). */
+export const FLAG_LABELS: Record<string, string> = {
+  unlimited_alcohol_fixed_price: 'Unlimited alcohol for a fixed price ("bottomless", "all you can drink")',
+  drinking_game_or_speed_drinking: 'Drinking games or speed drinking',
+  reward_for_drinking_within_24h: 'Rewards for drinking a set amount within 24 hours',
+  glamorises_drunkenness: 'Glamorises being drunk, or links drink with social or sexual success',
+  discriminatory: 'Different prices or entry by sex, gender or another protected characteristic',
+  not_fixed_price: 'No single clear price ("from £2", "20% off", "happy hour prices")',
+}
+
 // 5. The staff role is `venue_staff` in the database.
 export function toRole(role: string): Role {
   if (role === 'venue_staff' || role === 'staff') return 'staff'
@@ -78,4 +130,55 @@ export function venueSlug(name: string): string {
     .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
+}
+
+// Societies, events and crawls ----------------------------------------------------------------
+
+export function toSociety(row: Pick<SocietyFromDb, 'id' | 'name' | 'slug' | 'university' | 'description' | 'verified'>): Society {
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    university: row.university ?? null,
+    description: row.description ?? null,
+    verified: Boolean(row.verified),
+  }
+}
+
+export function toSocietyEvent(row: EventFromDb): SocietyEvent {
+  // The generator types these columns as non-null, but most are optional on the event.
+  const r = row as { [K in keyof EventFromDb]: EventFromDb[K] | null }
+  return {
+    event_id: r.event_id ?? '',
+    society_id: r.society_id ?? '',
+    society_name: r.society_name ?? 'Society',
+    society_slug: r.society_slug ?? '',
+    society_verified: Boolean(r.society_verified),
+    title: r.title ?? 'Event',
+    description: r.description ?? null,
+    starts_at: r.starts_at ?? '',
+    ends_at: r.ends_at ?? null,
+    status: r.status === 'cancelled' ? 'cancelled' : 'scheduled',
+    venue_id: r.venue_id ?? null,
+    venue_name: r.venue_name ?? null,
+    area: r.area ?? null,
+    meeting_point: r.meeting_point ?? null,
+    ticket_url: r.ticket_url ?? null,
+    crawl_id: r.crawl_id ?? null,
+  }
+}
+
+export function toPlannedCrawl(row: Partial<CrawlFromDb> & { id: string }): PlannedCrawl {
+  const stops = Array.isArray(row.stops) ? (row.stops as unknown as CrawlStop[]) : []
+  return {
+    id: row.id,
+    title: row.title ?? 'Pub crawl',
+    summary: row.summary ?? null,
+    night_date: row.night_date ?? '',
+    generated_by: row.generated_by === 'ai' ? 'ai' : 'fallback',
+    is_public: Boolean(row.is_public),
+    stops: stops.map((s, i) => ({ ...s, order: s.order ?? i + 1, note: s.note ?? null })),
+    safety_tips: row.safety_tips ?? [],
+    created_at: row.created_at ?? '',
+  }
 }

@@ -3,6 +3,7 @@ import L from 'leaflet'
 import { useEffect, useMemo } from 'react'
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
+import { hasCoords } from '../lib/deals'
 import { formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
 
@@ -20,7 +21,8 @@ interface VenueGroup {
 
 function groupByVenue(deals: DealRow[]): VenueGroup[] {
   const groups = new Map<string, VenueGroup>()
-  for (const deal of deals) {
+  // Venues without coordinates can't be placed on the map.
+  for (const deal of deals.filter(hasCoords)) {
     const group = groups.get(deal.venue_id)
     if (group) group.deals.push(deal)
     else

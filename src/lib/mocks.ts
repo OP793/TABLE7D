@@ -14,8 +14,13 @@ import type {
   DealRow,
   DraftDealRow,
   ExtractDealResult,
+  CrawlStop,
+  MySociety,
+  PlannedCrawl,
   Profile,
   Role,
+  Society,
+  SocietyEvent,
   Venue,
   VenueStatsRow,
 } from '../types/api'
@@ -352,6 +357,56 @@ function draftFromText(text: string): DealDraft {
 // The mock Api
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Societies, events and crawls (demo data; kept apart from MockDb so old saved demo data still loads)
+// ---------------------------------------------------------------------------
+
+interface MockSocial {
+  societies: (Society & { city: CitySlug })[]
+  members: { society_id: string; user_id: string; role: 'owner' | 'committee' }[]
+  events: (Omit<SocietyEvent, 'society_name' | 'society_slug' | 'society_verified'> & { city: CitySlug })[]
+  crawls: (PlannedCrawl & { created_by: string })[]
+}
+
+function seedSocial(): MockSocial {
+  const at = (days: number, hour: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + days)
+    d.setHours(hour, 0, 0, 0)
+    return d.toISOString()
+  }
+  return {
+    societies: [
+      { id: 'soc-1', city: 'newcastle', name: 'Demo Hiking Society', slug: 'demo-hiking-society', university: 'Demo University', description: 'Weekend walks, then food. Demo data.', verified: true },
+      { id: 'soc-2', city: 'newcastle', name: 'Demo Film Club', slug: 'demo-film-club', university: null, description: 'Films every Thursday. Demo data.', verified: false },
+    ],
+    members: [],
+    events: [
+      { event_id: 'ev-1', society_id: 'soc-1', city: 'newcastle', title: 'Social after the walk', description: 'Meet at the bar, food from 7pm.', starts_at: at(1, 19), ends_at: at(1, 22), status: 'scheduled', venue_id: 'v-ouse', venue_name: 'Ouseburn Social', area: 'Ouseburn', meeting_point: null, ticket_url: null, crawl_id: null },
+      { event_id: 'ev-2', society_id: 'soc-2', city: 'newcastle', title: 'Film night and drinks', description: null, starts_at: at(4, 20), ends_at: null, status: 'scheduled', venue_id: null, venue_name: null, area: null, meeting_point: 'Outside the student union', ticket_url: null, crawl_id: null },
+    ],
+    crawls: [],
+  }
+}
+
+function loadSocial(): MockSocial {
+  return rawLocal.read<MockSocial | null>('mocksocial', null) ?? seedSocial()
+}
+
+function saveSocial(state: MockSocial): void {
+  rawLocal.write('mocksocial', state)
+}
+
+function slugify(text: string): string {
+  return text.toLowerCase().replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+const SAFETY_TIPS = [
+  'Eat before you go, and drink water between drinks.',
+  'Plan how you will get home before you set off.',
+  'Stick with your group and keep your phone charged.',
+]
+
 export const mockApi: Api = {
   async dealsTonight(city) {
     await network()
@@ -594,6 +649,160 @@ export const mockApi: Api = {
     if (requireAuth().role !== 'admin') throw new Error('Only admins can reject deals.')
     if (!reason.trim()) throw new Error('Please give a reason.')
     update((db) => void (db.drafts = db.drafts.filter((d) => d.id !== dealId)))
+  },
+
+  async setDraftVenue(dealId, venueId) {
+    await network()
+    if (requireAuth().role !== 'admin') throw new Error('Only admins can edit drafts.')
+    update((db) => {
+      const draft = db.drafts.find((d) => d.id === dealId)
+      if (draft) draft.venue_id = venueId
+    })
+  },
+
+  async societyEvents(city) {
+    await network()
+    const state = loadSocial()
+    const societies = new Map(state.societies.map((s) => [s.id, s]))
+    return state.events
+      .filter((e) => e.city === city && Date.parse(e.ends_at ?? e.starts_at) > Date.now() - 4 * 3600_000)
+      .sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+      .map(({ city: _city, ...e }) => {
+        const society = societies.get(e.society_id)
+        return { ...e, society_name: society?.name ?? 'Society', society_slug: society?.slug ?? '', society_verified: Boolean(society?.verified) }
+      })
+  },
+
+  async registerSociety(input) {
+    await network()
+    const auth = requireAuth()
+    const name = input.name.trim()
+    if (name.length < 2 || name.length > 80) throw new Error('Name must be 2 to 80 characters.')
+    const state = loadSocial()
+    if (state.members.filter((m) => m.user_id === auth.user.id && m.role === 'owner').length >= 3) {
+      throw new Error('You can register at most 3 societies.')
+    }
+    const society = { id: id('soc'), city: input.city, name, slug: slugify(name), university: input.university || null, description: input.description || null, verified: false }
+    state.societies.push(society)
+    state.members.push({ society_id: society.id, user_id: auth.user.id, role: 'owner' })
+    saveSocial(state)
+    const { city: _city, ...rest } = society
+    return rest
+  },
+
+  async mySocieties() {
+    await network(150)
+    const auth = currentAuth()
+    if (!auth) return []
+    const state = loadSocial()
+    return state.members
+      .filter((m) => m.user_id === auth.user.id)
+      .map((m): MySociety | null => {
+        const s = state.societies.find((x) => x.id === m.society_id)
+        if (!s) return null
+        const { city: _city, ...rest } = s
+        return { ...rest, role: m.role }
+      })
+      .filter((s): s is MySociety => s !== null)
+  },
+
+  async postSocietyEvent(event) {
+    await network()
+    const auth = requireAuth()
+    const state = loadSocial()
+    if (!state.members.some((m) => m.society_id === event.society_id && m.user_id === auth.user.id)) {
+      throw new Error('Only members of this society can post its events.')
+    }
+    if (Date.parse(event.starts_at) < Date.now()) throw new Error('Starts_at must be between now and a year ahead.')
+    const society = state.societies.find((s) => s.id === event.society_id)!
+    const venue = SEED_VENUES.find((v) => v.id === event.venue_id)
+    state.events.push({
+      event_id: id('ev'),
+      society_id: event.society_id,
+      city: society.city,
+      title: event.title,
+      description: event.description || null,
+      starts_at: event.starts_at,
+      ends_at: event.ends_at || null,
+      status: 'scheduled',
+      venue_id: venue?.id ?? null,
+      venue_name: venue?.name ?? null,
+      area: venue?.area ?? null,
+      meeting_point: event.meeting_point || null,
+      ticket_url: event.ticket_url || null,
+      crawl_id: event.crawl_id || null,
+    })
+    saveSocial(state)
+  },
+
+  async planCrawl(input) {
+    await network(900)
+    const auth = requireAuth()
+    const deals = await mockApi.dealsTonight(input.city_id)
+    const wanted = Math.min(5, Math.max(2, input.stops ?? 4))
+    const byVenue = new Map<string, DealRow>()
+    for (const d of deals) {
+      const best = byVenue.get(d.venue_id)
+      if (!best || (d.price_pence ?? 1e9) < (best.price_pence ?? 1e9)) byVenue.set(d.venue_id, d)
+    }
+    const pool = [...byVenue.values()].filter((d) => d.lat !== null && d.lng !== null)
+    if (pool.length < 2) throw new Error('Not enough deals tonight to plan a crawl.')
+    // Nearest-neighbour from the cheapest venue, 45 minutes a stop.
+    const route: DealRow[] = [pool.sort((a, b) => (a.price_pence ?? 1e9) - (b.price_pence ?? 1e9))[0]]
+    while (route.length < Math.min(wanted, pool.length)) {
+      const last = route[route.length - 1]
+      const next = pool
+        .filter((d) => !route.includes(d))
+        .sort((a, b) => Math.hypot(a.lat! - last.lat!, a.lng! - last.lng!) - Math.hypot(b.lat! - last.lat!, b.lng! - last.lng!))[0]
+      route.push(next)
+    }
+    const [h, m] = (input.start_time ?? '20:00').split(':').map(Number)
+    let t = h * 60 + m
+    const clock = (mins: number) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+    const stops: CrawlStop[] = route.map((d, i) => {
+      const walk = i === 0 ? 0 : 8
+      t += walk
+      const arrive = t
+      t += 45
+      return {
+        order: i + 1, venue_id: d.venue_id, venue_name: d.venue_name, area: d.area, lat: d.lat, lng: d.lng,
+        deal_id: d.id, deal_title: d.title, category: d.category, price_pence: d.price_pence,
+        arrive: clock(arrive), leave: clock(t), walk_minutes: walk, note: null,
+      }
+    })
+    const crawl: PlannedCrawl & { created_by: string } = {
+      id: id('crawl'), title: `${stops[0].area || 'Town'} crawl`, summary: `${stops.length} stops, demo planner.`,
+      night_date: localDate(nightOf()), generated_by: 'fallback', is_public: false, stops, safety_tips: SAFETY_TIPS,
+      created_at: new Date().toISOString(), created_by: auth.user.id,
+    }
+    const state = loadSocial()
+    state.crawls.push(crawl)
+    saveSocial(state)
+    const { created_by: _by, ...plain } = crawl
+    return {
+      crawl: plain,
+      estimated_spend_pence: stops.reduce((sum, s) => sum + (s.price_pence ?? 0), 0),
+      warnings: ['Demo data: planned with the simple planner.'],
+    }
+  },
+
+  async shareCrawl(crawlId) {
+    await network()
+    const auth = requireAuth()
+    const state = loadSocial()
+    const crawl = state.crawls.find((c) => c.id === crawlId)
+    if (!crawl || crawl.created_by !== auth.user.id) throw new Error('Could not share the crawl: only the person who planned it can share it.')
+    crawl.is_public = true
+    saveSocial(state)
+  },
+
+  async getCrawl(crawlId) {
+    await network()
+    const auth = currentAuth()
+    const crawl = loadSocial().crawls.find((c) => c.id === crawlId)
+    if (!crawl || (!crawl.is_public && crawl.created_by !== auth?.user.id)) return null
+    const { created_by: _by, ...plain } = crawl
+    return plain
   },
 
   async getUser() {

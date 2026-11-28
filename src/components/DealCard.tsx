@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { logView } from '../lib/api'
+import { hasCoords } from '../lib/deals'
 import { confirmedAgo, distanceKm, formatDistance, formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
 
@@ -62,7 +63,7 @@ export function DealCard({ deal, userPos, note, trackView = true, onHover }: Pro
         <span>{timeWindow(deal.start_time, deal.end_time)}</span>
         <span aria-hidden="true">·</span>
         <span>{deal.area}</span>
-        {userPos && (
+        {userPos && hasCoords(deal) && (
           <>
             <span aria-hidden="true">·</span>
             <span>{formatDistance(distanceKm(userPos, [deal.lat, deal.lng]))}</span>

@@ -1,5 +1,5 @@
-// Front-end view of the backend contract. When the backend publishes
-// src/types/database.ts (generated), these should be checked against it.
+// Front-end view of the backend contract. The backend's generated types are in
+// src/types/database.ts; src/lib/backendMap.ts maps its rows onto these.
 
 export type CitySlug = 'newcastle' | 'durham'
 export type DealCategory = 'drinks' | 'food' | 'entry' | 'other'
@@ -25,9 +25,11 @@ export interface DealRow {
   valid_until: string | null
   last_confirmed_at: string
   venue_name: string
+  /** '' when the venue has no area set. */
   area: string
-  lat: number
-  lng: number
+  /** null when the venue has no coordinates yet (it is then left off maps). */
+  lat: number | null
+  lng: number | null
   live_now: boolean
   days_since_confirmed: number
   featured: boolean
@@ -37,6 +39,9 @@ export interface StartCheckinResult {
   checkin_id: string
   code: string
   expires_at: string
+  /** Returned by the backend's start_checkin (not by the demo data). */
+  deal_title?: string
+  venue_name?: string
 }
 
 /** Own row in the checkins table. */
@@ -46,6 +51,8 @@ export interface CheckinRow {
   code: string
   expires_at: string
   redeemed_at: string | null
+  /** Backend status; the demo data only sets redeemed_at. */
+  status?: 'pending' | 'redeemed' | 'expired'
   created_at?: string
 }
 
@@ -64,9 +71,10 @@ export interface VenueStatsRow {
 export interface Venue {
   id: string
   name: string
+  /** '' when not set. */
   area: string
-  lat: number
-  lng: number
+  lat: number | null
+  lng: number | null
   city?: string | null
   city_id?: string | null
 }
@@ -132,4 +140,117 @@ export interface NewVenue {
   lat: number
   lng: number
   city: CitySlug
+}
+
+// ---------------------------------------------------------------------------
+// Societies and events (backend: register_society, upcoming_events, society_events)
+// ---------------------------------------------------------------------------
+
+export interface SocietyEvent {
+  event_id: string
+  society_id: string
+  society_name: string
+  society_slug: string
+  society_verified: boolean
+  title: string
+  description: string | null
+  starts_at: string
+  ends_at: string | null
+  status: 'scheduled' | 'cancelled'
+  venue_id: string | null
+  venue_name: string | null
+  area: string | null
+  meeting_point: string | null
+  ticket_url: string | null
+  crawl_id: string | null
+}
+
+export interface Society {
+  id: string
+  name: string
+  slug: string
+  university: string | null
+  description: string | null
+  verified: boolean
+}
+
+export interface MySociety extends Society {
+  role: 'owner' | 'committee'
+}
+
+export interface NewSociety {
+  city: CitySlug
+  name: string
+  university?: string
+  description?: string
+  instagram?: string
+  website?: string
+}
+
+export interface NewSocietyEvent {
+  society_id: string
+  title: string
+  description?: string
+  /** ISO timestamp. */
+  starts_at: string
+  ends_at?: string
+  venue_id?: string
+  meeting_point?: string
+  ticket_url?: string
+  crawl_id?: string
+}
+
+// ---------------------------------------------------------------------------
+// Pub crawls (backend: plan-crawl edge function, pub_crawls table)
+// ---------------------------------------------------------------------------
+
+export interface CrawlStop {
+  order: number
+  venue_id: string
+  venue_name: string
+  area: string | null
+  lat: number | null
+  lng: number | null
+  deal_id: string
+  deal_title: string
+  category: DealCategory
+  price_pence: number | null
+  /** Local "HH:MM". */
+  arrive: string
+  leave: string
+  /** From the previous stop. */
+  walk_minutes: number
+  note: string | null
+}
+
+export interface PlannedCrawl {
+  id: string
+  title: string
+  summary: string | null
+  night_date: string
+  generated_by: 'ai' | 'fallback'
+  is_public: boolean
+  stops: CrawlStop[]
+  safety_tips: string[]
+  created_at: string
+}
+
+export interface PlanCrawlInput {
+  city_id: CitySlug
+  /** 'YYYY-MM-DD', default tonight. */
+  night?: string
+  /** 'HH:MM', default 20:00. */
+  start_time?: string
+  /** 2 to 5, default 4. */
+  stops?: number
+  area?: string
+  budget_pence?: number
+  include_food?: boolean
+  vibe?: string
+}
+
+export interface PlanCrawlResult {
+  crawl: PlannedCrawl
+  estimated_spend_pence: number
+  warnings: string[]
 }

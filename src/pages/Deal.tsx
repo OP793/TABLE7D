@@ -13,6 +13,7 @@ import {
   timeWindow,
 } from '../lib/format'
 import { getConfirmAnswer, isSaved, setConfirmAnswer, toggleSaved } from '../lib/storage'
+import { hasCoords } from '../lib/deals'
 import { useDeal } from '../lib/useDeal'
 
 function BackButton() {
@@ -89,7 +90,10 @@ export default function Deal() {
     }
   }
 
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${deal.lat},${deal.lng}`
+  // Directions by coordinates when the venue has them, otherwise by name.
+  const directions = hasCoords(deal)
+    ? `https://www.google.com/maps/dir/?api=1&destination=${deal.lat},${deal.lng}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${deal.venue_name} ${deal.area}`.trim())}`
 
   return (
     <div className="page deal">
@@ -134,7 +138,7 @@ export default function Deal() {
           </div>
 
           <div className="deal__map">
-            <LazyDealsMap deals={[deal]} center={[deal.lat, deal.lng]} zoom={16} compact />
+            {hasCoords(deal) && <LazyDealsMap deals={[deal]} center={[deal.lat, deal.lng]} zoom={16} compact />}
             <a className="btn btn--ghost btn--block" href={directions} target="_blank" rel="noreferrer">
               Directions to {deal.venue_name}
             </a>

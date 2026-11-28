@@ -24,7 +24,7 @@ export default function About() {
           <h2>Plan the night</h2>
           <p>
             <Link to="/week">This week</Link> shows what's on each night. <Link to="/crawl">Pub crawl</Link> builds a
-            timed route through tonight's deals and adds up the cost. <Link to="/friends">Friends</Link> lets your crew
+            timed route through tonight's deals and adds up the cost. <Link to="/societies">Societies</Link> lets your crew
             see what you're up to.
           </p>
         </section>

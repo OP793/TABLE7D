@@ -46,7 +46,7 @@ export default function Friends() {
   return (
     <div className="page friends">
       <header>
-        <h1 className="page__title">Friends</h1>
+        <h1 className="page__title">Societies</h1>
         <p className="page__subtitle">Let your crew know what you're up to tonight.</p>
       </header>
 

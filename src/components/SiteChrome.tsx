@@ -9,7 +9,7 @@ const NAV = [
   { to: '/', label: 'Tonight', end: true },
   { to: '/week', label: 'This week', end: false },
   { to: '/crawl', label: 'Pub crawl', end: false },
-  { to: '/friends', label: 'Friends', end: false },
+  { to: '/societies', label: 'Societies', end: false },
   { to: '/saved', label: 'Saved', end: false },
   { to: '/about', label: 'How it works', end: false },
 ]

@@ -429,7 +429,7 @@ export default function PubCrawl() {
               </button>
               {sent && (
                 <p className="notice notice--info" role="status">
-                  Sent to your crew. <Link to="/friends">See it on Friends</Link>. (Prototype: nothing leaves this browser
+                  Sent to your crew. <Link to="/societies">See it on Societies</Link>. (Prototype: nothing leaves this browser
                   yet.)
                 </p>
               )}

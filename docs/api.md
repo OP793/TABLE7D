@@ -37,7 +37,7 @@ Everyone can use the app. Browsing needs no account; everything interactive work
 | Register a society, edit its page, post its events | | ✓ (own society) | ✓ | ✓ | ✓ |
 | "Still on?" votes, start a check-in, plan a pub crawl | | | ✓ | ✓ | ✓ |
 | Redeem codes, venue stats, live check-in feed | | | | own venue | all venues |
-| Approve, reject or edit deals; manage venues, cities, featured slots; verify or hide societies | | | | | ✓ |
+| Approve, reject or edit deals; see uploaded posters; manage venues, cities, featured slots; verify or hide societies | | | | | ✓ |
 
 ## Auth flow
 
@@ -185,7 +185,7 @@ Nights are 06:00 to 06:00 local. At most 366 nights per call.
 ## Poster → deal
 
 1. **Downscale in the browser** to about 1600 px on the long edge and export JPEG (this also converts iPhone HEIC). Max 5 MB; JPEG, PNG or WebP.
-2. **Upload** into the user's own folder of the private `posters` bucket. Nobody can read posters back from the browser.
+2. **Upload** into the user's own folder of the private `posters` bucket. Only admins can read posters back (to review drafts); nobody else can, not even the uploader.
    ```ts
    const { data: { user } } = await supabase.auth.getUser()
    const path = `${user!.id}/${Date.now()}.jpg`
@@ -410,7 +410,14 @@ await supabase.rpc('moderate_society', { p_society_id: societyId, p_verified: tr
 await supabase.rpc('moderate_society', { p_society_id: societyId, p_status: 'hidden' })
 ```
 
-A deal needs a venue, at least one day and a start time before it can go live. Submitters can see their own deals, including rejected ones and the reason. Poster images are readable by the service role only. If the review screen needs the photo, the uploader still has it locally; a signed-URL endpoint would be a small addition.
+A deal needs a venue, at least one day and a start time before it can go live. Submitters can see their own deals, including rejected ones and the reason.
+
+Admins can show the poster next to a draft. `source_image_path` is the path inside the `posters` bucket; the URL works for an hour and only admins can create one:
+
+```ts
+const { data } = await supabase.storage.from('posters').createSignedUrl(draft.source_image_path, 60 * 60)
+// data?.signedUrl → use as <img src>
+```
 
 Anyone signed in can also submit a deal by hand. It always lands as a draft owned by them:
 

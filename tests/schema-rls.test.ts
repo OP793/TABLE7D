@@ -146,7 +146,7 @@ test('RPC-only tables reject direct writes from API roles', async () => {
   }
 });
 
-test('posters: users upload only into their own folder and cannot read objects back', async () => {
+test('posters: users upload only into their own folder; only admins can read them back', async () => {
   await rowsAs(db, student, `insert into storage.objects (bucket_id, name) values ('posters', $1)`, [
     `${student}/poster.jpg`,
   ]);
@@ -160,7 +160,15 @@ test('posters: users upload only into their own folder and cannot read objects b
     rowsAs(db, null, `insert into storage.objects (bucket_id, name) values ('posters', 'anon/x.jpg')`),
     /row-level security/,
   );
-  assert.equal((await rowsAs(db, student, 'select id from storage.objects')).length, 0);
+  assert.equal((await rowsAs(db, student, 'select id from storage.objects')).length, 0, 'not even their own');
+  assert.equal((await rowsAs(db, otherStudent, 'select id from storage.objects')).length, 0);
+  assert.equal((await rowsAs(db, null, 'select id from storage.objects')).length, 0);
+  const forAdmin = await rowsAs<{ name: string }>(db, admin, `select name from storage.objects where bucket_id = 'posters'`);
+  assert.deepEqual(forAdmin.map((o) => o.name), [`${student}/poster.jpg`], 'admins can review posters');
+  await db.exec(`insert into storage.buckets (id, name) values ('other', 'other');
+                 insert into storage.objects (bucket_id, name) values ('other', 'private.jpg');`);
+  const otherBucket = await rowsAs(db, admin, `select name from storage.objects where bucket_id = 'other'`);
+  assert.equal(otherBucket.length, 0, 'the admin rule covers the posters bucket only');
   const [bucket] = (await db.query<{ public: boolean }>(`select public from storage.buckets where id = 'posters'`)).rows;
   assert.equal(bucket.public, false);
 });

@@ -92,7 +92,7 @@ export default function AddDeal() {
 
   if (phase === 'done' && result) {
     return (
-      <div className="page add">
+      <div className="page page--narrow add">
         <div className="sent" role="status">
           <span className="sent__icon" aria-hidden="true">
             ✓
@@ -131,7 +131,7 @@ export default function AddDeal() {
   const canSubmit = mode === 'photo' ? Boolean(image) : text.trim().length >= 10
 
   return (
-    <form className="page add" onSubmit={onSubmit}>
+    <form className="page page--narrow add" onSubmit={onSubmit}>
       <header>
         <h1 className="page__title">Add a deal</h1>
         <p className="page__subtitle">Seen a poster or a post? Send it in and we'll check it.</p>

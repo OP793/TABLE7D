@@ -11,9 +11,11 @@ interface Props {
   note?: string
   /** Log a 'view' when the card is on screen (default true). */
   trackView?: boolean
+  /** Called with the venue id while the card is hovered or focused (null when it leaves). */
+  onHover?: (venueId: string | null) => void
 }
 
-export function DealCard({ deal, userPos, note, trackView = true }: Props) {
+export function DealCard({ deal, userPos, note, trackView = true, onHover }: Props) {
   const ref = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
@@ -36,7 +38,15 @@ export function DealCard({ deal, userPos, note, trackView = true }: Props) {
   const stale = deal.days_since_confirmed >= 14
 
   return (
-    <Link ref={ref} to={`/deal/${deal.id}`} className={deal.featured ? 'deal-card deal-card--featured' : 'deal-card'}>
+    <Link
+      ref={ref}
+      to={`/deal/${deal.id}`}
+      className={deal.featured ? 'deal-card deal-card--featured' : 'deal-card'}
+      onMouseEnter={onHover && (() => onHover(deal.venue_id))}
+      onMouseLeave={onHover && (() => onHover(null))}
+      onFocus={onHover && (() => onHover(deal.venue_id))}
+      onBlur={onHover && (() => onHover(null))}
+    >
       <div className="deal-card__top">
         <span className="deal-card__venue">{deal.venue_name}</span>
         <span className="deal-card__badges">

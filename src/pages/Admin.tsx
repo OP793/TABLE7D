@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { CitySwitch } from '../components/CitySwitch'
 import { DraftView } from '../components/DraftView'
 import { LocationPicker } from '../components/LocationPicker'
@@ -60,13 +59,18 @@ function ReviewCard({
 
   return (
     <article className="card review">
-      <p className="review__meta">Submitted {submitted}</p>
-      {draft.poster_path ? (
-        <PosterImage path={draft.poster_path} />
-      ) : draft.source_text ? (
-        <blockquote className="review__source">{draft.source_text}</blockquote>
-      ) : null}
+      <div className="review__media">
+        <p className="review__meta">Submitted {submitted}</p>
+        {draft.poster_path ? (
+          <PosterImage path={draft.poster_path} />
+        ) : draft.source_text ? (
+          <blockquote className="review__source">{draft.source_text}</blockquote>
+        ) : (
+          <p className="notice">No poster or text attached.</p>
+        )}
+      </div>
 
+      <div className="review__body">
       <DraftView draft={draft} venueName={venueName} />
 
       {error && (
@@ -155,6 +159,7 @@ function ReviewCard({
           </div>
         </form>
       )}
+      </div>
     </article>
   )
 }
@@ -239,6 +244,14 @@ function CreateVenue({ onCreated }: { onCreated: () => void }) {
 
   return (
     <form className="create-venue" onSubmit={onSubmit}>
+      <div className="create-venue__map field">
+        <span className="field__label">Location: click the map</span>
+        <LocationPicker center={CITIES[city].center} zoom={CITIES[city].zoom} value={position} onChange={setPosition} />
+        <p className="create-venue__coords">
+          {position ? `${position[0].toFixed(5)}, ${position[1].toFixed(5)}` : 'No point chosen yet.'}
+        </p>
+      </div>
+      <div className="create-venue__fields">
       <CitySwitch
         value={city}
         onChange={(next) => {
@@ -267,13 +280,6 @@ function CreateVenue({ onCreated }: { onCreated: () => void }) {
           ))}
         </datalist>
       </div>
-      <div className="field">
-        <span className="field__label">Location: tap the map</span>
-        <LocationPicker center={CITIES[city].center} zoom={CITIES[city].zoom} value={position} onChange={setPosition} />
-        <p className="create-venue__coords">
-          {position ? `${position[0].toFixed(5)}, ${position[1].toFixed(5)}` : 'No point chosen yet.'}
-        </p>
-      </div>
       {error && (
         <p className="notice notice--error" role="alert">
           {error}
@@ -287,6 +293,7 @@ function CreateVenue({ onCreated }: { onCreated: () => void }) {
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={busy || !position || !name.trim()}>
         {busy ? 'Adding…' : 'Add venue'}
       </button>
+      </div>
     </form>
   )
 }
@@ -315,9 +322,6 @@ function AdminHome() {
         </button>
       </div>
       {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} /> : <CreateVenue onCreated={venues.reload} />}
-      <p className="about__staff">
-        <Link to="/">Back to the student app</Link>
-      </p>
     </div>
   )
 }

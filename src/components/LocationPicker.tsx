@@ -22,7 +22,7 @@ function ClickToPick({ onPick }: { onPick: (pos: [number, number]) => void }) {
 function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) {
   const map = useMap()
   useEffect(() => {
-    map.setView(center, zoom)
+    map.setView(center, zoom, { animate: false })
   }, [center, zoom, map])
   return null
 }

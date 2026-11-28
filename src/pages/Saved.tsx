@@ -11,18 +11,18 @@ export default function Saved() {
   return (
     <div className="page">
       <header>
-        <h1 className="page__title">Saved</h1>
-        <p className="page__subtitle">Kept on this phone only.</p>
+        <h1 className="page__title">Saved deals</h1>
+        <p className="page__subtitle">Kept on this device only.</p>
       </header>
       {saved.length === 0 ? (
         <Empty title="No saved deals yet.">
-          <p>Tap Save on a deal to keep it here.</p>
+          <p>Choose "Save for later" on a deal to keep it here.</p>
           <Link to="/" className="btn btn--primary">
             See tonight's deals
           </Link>
         </Empty>
       ) : (
-        <div className="deal-list">
+        <div className="deal-list deal-list--grid">
           {saved.map((deal) => (
             // Saved copies can be out of date, so don't claim "Live now".
             <DealCard key={deal.id} deal={{ ...deal, live_now: false }} note={daysLabel(deal.days_of_week)} trackView={false} />

@@ -1,20 +1,15 @@
 /* Deal page --------------------------------------------------------------- */
 
 .deal {
-  gap: 14px;
-}
-
-.deal__nav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  gap: 16px;
 }
 
 .back-button {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 4px;
   background: none;
   border: none;
@@ -24,19 +19,61 @@
   cursor: pointer;
 }
 
+.back-button:hover {
+  color: var(--text);
+}
+
 .back-button span {
   font-size: 1.6rem;
   line-height: 1;
 }
 
-.save-button--on {
-  color: var(--accent);
-  border-color: var(--accent);
+/* Phones: head, then the action panel, then details. */
+.deal__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'aside'
+    'body';
+  gap: 20px;
 }
 
-.deal__header {
+.deal__head {
+  grid-area: head;
   display: grid;
-  gap: 6px;
+  gap: 8px;
+}
+
+.deal__aside {
+  grid-area: aside;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.deal__body {
+  grid-area: body;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* Wide screens: details on the left, sticky action panel on the right. */
+@media (min-width: 960px) {
+  .deal__layout {
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    grid-template-areas:
+      'head aside'
+      'body aside';
+    grid-template-rows: auto 1fr;
+    gap: 24px 40px;
+  }
+
+  .deal__aside {
+    position: sticky;
+    top: calc(var(--header-h) + 20px);
+  }
 }
 
 .deal__badges {
@@ -47,7 +84,7 @@
 
 .deal__venue {
   font-weight: 800;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .deal__venue span {
@@ -56,26 +93,46 @@
 }
 
 .deal__title {
-  font-size: 1.9rem;
+  font-size: clamp(1.9rem, 3.4vw, 2.8rem);
   font-weight: 900;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+.deal__action {
+  display: grid;
+  gap: 12px;
 }
 
 .deal__price {
-  font-size: 2.4rem;
+  font-size: 2.6rem;
   font-weight: 900;
   color: var(--accent);
   line-height: 1;
 }
 
+.deal__when {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.deal__how {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.save-button--on {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 .deal__facts {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .deal__facts > div {
   display: grid;
-  grid-template-columns: 76px 1fr;
+  grid-template-columns: 90px 1fr;
   gap: 8px;
 }
 
@@ -105,7 +162,7 @@
 
 .still-on {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .still-on__question {
@@ -127,6 +184,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  max-width: 420px;
 }
 
 .still-on__thanks {
@@ -137,30 +195,23 @@
 .deal__responsible {
   color: var(--muted);
   font-size: 0.85rem;
-  text-align: center;
-}
-
-.deal__cta {
-  position: sticky;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
-  z-index: 500;
-  padding-top: 8px;
-}
-
-.deal__cta .btn {
-  min-height: 64px;
-  font-size: 1.25rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 /* Check-in screen --------------------------------------------------------- */
 
 .checkin {
-  min-height: 100dvh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding: 12px 20px calc(24px + var(--safe-bottom));
+  padding: 16px 20px calc(24px + var(--safe-bottom));
   background: var(--bg);
+}
+
+.checkin > * {
+  width: 100%;
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .checkin--redeemed {
@@ -186,6 +237,10 @@
   text-decoration: none;
 }
 
+.checkin__close:hover {
+  background: #2c313c;
+}
+
 .checkin__deal {
   text-align: center;
   display: grid;
@@ -194,13 +249,13 @@
 }
 
 .checkin__venue {
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 900;
 }
 
 .checkin__title {
   color: var(--muted);
-  font-size: 1.05rem;
+  font-size: 1.1rem;
 }
 
 .checkin__body {
@@ -222,7 +277,7 @@
 }
 
 .checkin__code {
-  font-size: clamp(5rem, 30vw, 9rem);
+  font-size: clamp(5rem, 22vw, 10rem);
   font-weight: 900;
   letter-spacing: 0.12em;
   margin-right: -0.12em;
@@ -241,12 +296,16 @@
 
 .checkin__hint {
   color: var(--muted);
-  max-width: 300px;
+  max-width: 340px;
 }
 
 .checkin__done {
   font-size: 1.8rem;
   font-weight: 900;
+}
+
+.checkin__body .btn--block {
+  max-width: 360px;
 }
 
 .checkin__tick svg {

@@ -252,3 +252,31 @@
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* Wide screens: keypad + counter on the left, stats on the right. */
+.venue__grid {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.venue__col {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 960px) {
+  .venue__grid {
+    grid-template-columns: minmax(360px, 440px) minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .venue__col {
+    position: sticky;
+    top: calc(var(--header-h) + 20px);
+  }
+}
+
+.keypad__key:hover:not(:disabled) {
+  background: #2c313c;
+}

@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router'
 import { AgeGate } from './components/AgeGate'
+import { SiteFooter, SiteHeader } from './components/SiteChrome'
 import { Loading } from './components/States'
-import { TabBar } from './components/TabBar'
 import { CONFIG_ERROR, USE_MOCKS } from './lib/config'
 import { getAgeAnswer, setAgeAnswer, type AgeAnswer } from './lib/storage'
 import About from './pages/About'
@@ -24,32 +24,35 @@ const TITLES: [RegExp, string][] = [
   [/^\/deal\/[^/]+\/checkin/, 'Show at the bar'],
   [/^\/deal\//, 'Deal'],
   [/^\/add/, 'Add a deal'],
-  [/^\/venue/, 'Venue'],
+  [/^\/venue/, 'For venues'],
   [/^\/admin/, 'Admin'],
-  [/^\/about/, 'About'],
+  [/^\/about/, 'How it works'],
 ]
 
-/** Routes that take the whole screen (no tab bar). */
+/** The check-in code is shown full screen, without the site header and footer. */
 function isBare(pathname: string): boolean {
-  return /^\/deal\/[^/]+\/checkin\/?$/.test(pathname) || pathname.startsWith('/venue') || pathname.startsWith('/admin')
+  return /^\/deal\/[^/]+\/checkin\/?$/.test(pathname)
 }
 
 function Shell() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   const bare = isBare(pathname)
 
-  // Start each screen at the top, with a clear tab title.
+  // Start each page at the top (or at #section), with a clear tab title.
   useEffect(() => {
-    window.scrollTo(0, 0)
+    const target = hash ? document.getElementById(hash.slice(1)) : null
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
     const title = TITLES.find(([pattern]) => pattern.test(pathname))?.[1]
     document.title = title ? `${title} · NCL Deals` : 'NCL Deals'
-  }, [pathname])
+  }, [pathname, hash])
 
   return (
-    <div className="app">
+    <div className={bare ? 'site site--bare' : 'site'}>
       {USE_MOCKS && !bare && <div className="demo-banner">Demo data: not real deals</div>}
       {CONFIG_ERROR && <div className="notice notice--error">{CONFIG_ERROR}</div>}
-      <main className={bare ? 'app__main app__main--bare' : 'app__main'}>
+      {!bare && <SiteHeader />}
+      <main className="site__main">
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<Tonight />} />
@@ -65,7 +68,7 @@ function Shell() {
           </Routes>
         </Suspense>
       </main>
-      {!bare && <TabBar />}
+      {!bare && <SiteFooter />}
     </div>
   )
 }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { Keypad } from '../components/Keypad'
 import { NoAccess, StaffSignIn } from '../components/StaffSignIn'
 import { Empty, ErrorState, Loading } from '../components/States'
@@ -195,6 +194,8 @@ function Dashboard({ venues }: { venues: Venue[] }) {
         </button>
       </header>
 
+      <div className="venue__grid">
+      <div className="venue__col">
       <section className="counter card" aria-live="polite">
         <p className="counter__label">
           Check-ins tonight
@@ -232,15 +233,13 @@ function Dashboard({ venues }: { venues: Venue[] }) {
           )}
         </div>
       </section>
+      </div>
 
       <section className="venue__stats">
         <h2>Last 14 nights</h2>
         <StatsTable venueId={venue.id} refreshKey={statsKey} />
       </section>
-
-      <p className="about__staff">
-        <Link to="/">Back to the student app</Link>
-      </p>
+      </div>
     </div>
   )
 }

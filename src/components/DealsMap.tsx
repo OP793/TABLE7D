@@ -40,13 +40,15 @@ function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 }
 
-function pinIcon(group: VenueGroup): L.DivIcon {
+function pinIcon(group: VenueGroup, highlighted = false): L.DivIcon {
   const priced = group.deals.filter((d) => d.price_pence !== null).sort((a, b) => a.price_pence! - b.price_pence!)
   const label = priced.length ? formatPrice(priced[0].price_pence) : 'Deal'
   const extra = group.deals.length > 1 ? `<small>+${group.deals.length - 1}</small>` : ''
   const live = group.deals.some((d) => d.live_now)
   const featured = group.deals.some((d) => d.featured)
-  const classes = ['pin', live ? 'pin--live' : '', featured ? 'pin--featured' : ''].filter(Boolean).join(' ')
+  const classes = ['pin', live ? 'pin--live' : '', featured ? 'pin--featured' : '', highlighted ? 'pin--hover' : '']
+    .filter(Boolean)
+    .join(' ')
   return L.divIcon({
     className: 'pin-wrap',
     html: `<div class="${classes}"><span>${escapeHtml(label)}</span>${extra}</div>`,
@@ -61,9 +63,15 @@ function FitToMarkers({ points, fallback, zoom }: { points: [number, number][]; 
   const map = useMap()
   const key = points.map((p) => p.join(',')).join('|')
   useEffect(() => {
-    if (points.length === 0) map.setView(fallback, zoom)
-    else if (points.length === 1) map.setView(points[0], Math.max(zoom, 15))
-    else map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 16 })
+    // Wait a frame so the container has its final size, then fit.
+    const frame = window.requestAnimationFrame(() => {
+      map.invalidateSize()
+      // No animation: if the map unmounts mid-zoom (fast navigation), Leaflet throws.
+      if (points.length === 0) map.setView(fallback, zoom, { animate: false })
+      else if (points.length === 1) map.setView(points[0], Math.max(zoom, 15), { animate: false })
+      else map.fitBounds(L.latLngBounds(points), { padding: [56, 56], maxZoom: 16, animate: false })
+    })
+    return () => window.cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map])
   return null
@@ -87,9 +95,11 @@ interface Props {
   /** Small, non-interactive-ish map for the deal page. */
   compact?: boolean
   className?: string
+  /** Venue to highlight, e.g. while its card is hovered in the list. */
+  highlightVenueId?: string | null
 }
 
-export function DealsMap({ deals, center, zoom, userPos, compact = false, className }: Props) {
+export function DealsMap({ deals, center, zoom, userPos, compact = false, className, highlightVenueId }: Props) {
   const groups = useMemo(() => groupByVenue(deals), [deals])
   const points = useMemo<[number, number][]>(
     () => [...groups.map((g) => [g.lat, g.lng] as [number, number]), ...(userPos ? [userPos] : [])],
@@ -124,10 +134,18 @@ export function DealsMap({ deals, center, zoom, userPos, compact = false, classN
             <Marker
               key={group.venueId}
               position={[group.lat, group.lng]}
-              icon={pinIcon(group)}
+              icon={pinIcon(group, group.venueId === highlightVenueId)}
               title={group.name}
               riseOnHover
-              zIndexOffset={group.deals.some((d) => d.live_now) ? 1000 : group.deals.some((d) => d.featured) ? 500 : 0}
+              zIndexOffset={
+                group.venueId === highlightVenueId
+                  ? 3000
+                  : group.deals.some((d) => d.live_now)
+                    ? 1000
+                    : group.deals.some((d) => d.featured)
+                      ? 500
+                      : 0
+              }
             >
               <Popup className="deal-popup" closeButton={false} autoPanPaddingTopLeft={[16, 80]}>
                 <div className="deal-popup__venue">{group.name}</div>

@@ -12,7 +12,7 @@ import { formatTime } from '../lib/format'
 import { useAsync, useMediaQuery, WIDE } from '../lib/hooks'
 import { getViewMode, setViewMode } from '../lib/storage'
 
-const WHAT_CHIPS = ['Drinks', 'Food', 'Cocktails', 'Pints', 'Entry']
+const WHAT_CHIPS = ['Drinks', 'Food', 'Entry']
 
 function todayLabel(): string {
   return new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -208,7 +208,7 @@ export default function Tonight() {
         <SearchBox
           id="what"
           label="Food or drink?"
-          placeholder="e.g. cocktails, pizza"
+          placeholder="e.g. pizza, coffee"
           value={what}
           chips={WHAT_CHIPS}
           onChange={(v) => setParam('what', v)}

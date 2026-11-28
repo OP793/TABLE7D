@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { CityNotLive } from '../components/CityNotLive'
-import { LazyDealsMap } from '../components/LazyDealsMap'
+import { LazyCrawlMap } from '../components/LazyCrawlMap'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
 import { getDealsTonight } from '../lib/api'
 import { CITIES } from '../lib/cities'
@@ -64,6 +64,79 @@ function walkMinutes(a: VenueOption, b: VenueOption): number {
   return Math.max(2, Math.ceil((km / WALK_KMH) * 60))
 }
 
+function km(a: VenueOption, b: VenueOption): number {
+  return distanceKm([a.lat, a.lng], [b.lat, b.lng])
+}
+
+/** Total walking distance of a route, in km. */
+function routeKm(order: VenueOption[]): number {
+  let total = 0
+  for (let i = 1; i < order.length; i++) total += km(order[i - 1], order[i])
+  return total
+}
+
+function* permutations<T>(items: T[]): Generator<T[]> {
+  if (items.length <= 1) {
+    yield items
+    return
+  }
+  for (let i = 0; i < items.length; i++) {
+    const rest = [...items.slice(0, i), ...items.slice(i + 1)]
+    for (const p of permutations(rest)) yield [items[i], ...p]
+  }
+}
+
+/** Nearest-neighbour from every start, then 2-opt; for larger crawls where trying every order is too slow. */
+function heuristicOrder(stops: VenueOption[]): VenueOption[] {
+  let best = stops
+  let bestKm = Number.POSITIVE_INFINITY
+  for (const first of stops) {
+    const order = [first]
+    const left = stops.filter((s) => s !== first)
+    while (left.length) {
+      const last = order[order.length - 1]
+      left.sort((a, b) => km(last, a) - km(last, b))
+      order.push(left.shift()!)
+    }
+    let improved = true
+    while (improved) {
+      improved = false
+      for (let i = 0; i < order.length - 1; i++) {
+        for (let j = i + 1; j < order.length; j++) {
+          const candidate = [...order.slice(0, i), ...order.slice(i, j + 1).reverse(), ...order.slice(j + 1)]
+          if (routeKm(candidate) < routeKm(order) - 1e-9) {
+            order.splice(0, order.length, ...candidate)
+            improved = true
+          }
+        }
+      }
+    }
+    const d = routeKm(order)
+    if (d < bestKm) {
+      best = [...order]
+      bestKm = d
+    }
+  }
+  return best
+}
+
+/**
+ * The order with the shortest total walk. When two orders are within about a minute's walk of each other,
+ * prefer the one where more deals are on when you arrive.
+ */
+function shortestWalkOrder(stops: VenueOption[], start: string, stay: number): VenueOption[] {
+  if (stops.length < 2) return stops
+  if (stops.length > 7) return heuristicOrder(stops)
+  const all = [...permutations(stops)].map((order) => ({ order, d: routeKm(order) }))
+  const shortest = Math.min(...all.map((c) => c.d))
+  // ~80 m is about a minute's walk.
+  const close = all
+    .filter((c) => c.d <= shortest + 0.08)
+    .map((c) => ({ ...c, off: buildRoute(c.order, start, stay).filter((l) => !l.on).length }))
+  close.sort((a, b) => a.off - b.off || a.d - b.d)
+  return close[0].order
+}
+
 function buildRoute(stops: VenueOption[], start: string, stay: number): Leg[] {
   let t = nightMinutes(start)
   return stops.map((venue, i) => {
@@ -93,6 +166,7 @@ export default function PubCrawl() {
   const [stay, setStay] = useState(saved?.stay ?? 45)
   const [stopIds, setStopIds] = useState<string[]>(saved?.venueIds ?? [])
   const [sent, setSent] = useState(false)
+  const [manualOrder, setManualOrder] = useState(false)
 
   const { data, error, loading, reload } = useAsync(
     () => (config.live ? getDealsTonight(city) : Promise.resolve(null)),
@@ -109,8 +183,21 @@ export default function PubCrawl() {
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
   }, [data])
 
-  const stops = stopIds.map((id) => venues.find((v) => v.id === id)).filter((v): v is VenueOption => Boolean(v))
+  const chosen = useMemo(
+    () => stopIds.map((id) => venues.find((v) => v.id === id)).filter((v): v is VenueOption => Boolean(v)),
+    [stopIds, venues],
+  )
+  // By default the stops are put in the order with the shortest walk; moving one by hand switches that off.
+  const stops = useMemo(
+    () => (manualOrder ? chosen : shortestWalkOrder(chosen, start, stay)),
+    [chosen, manualOrder, start, stay],
+  )
   const legs = useMemo(() => buildRoute(stops, start, stay), [stops, start, stay])
+  const walkTotal = legs.reduce((sum, l) => sum + l.walk, 0)
+  const shortestWalk = useMemo(
+    () => buildRoute(shortestWalkOrder(chosen, start, stay), start, stay).reduce((sum, l) => sum + l.walk, 0),
+    [chosen, start, stay],
+  )
   const total = legs.reduce((sum, l) => sum + (l.on && l.deal.price_pence ? l.deal.price_pence : 0), 0)
   const offCount = legs.filter((l) => !l.on).length
   const end = legs.length ? legs[legs.length - 1].leave : nightMinutes(start)
@@ -121,14 +208,19 @@ export default function PubCrawl() {
   }
 
   function move(index: number, by: -1 | 1) {
+    const target = index + by
+    if (target < 0 || target >= stops.length) return
+    // Start from the order on screen, which may be the shortest-walk order.
+    const next = stops.map((s) => s.id)
+    ;[next[index], next[target]] = [next[target], next[index]]
     setSent(false)
-    setStopIds((ids) => {
-      const next = [...ids]
-      const target = index + by
-      if (target < 0 || target >= next.length) return ids
-      ;[next[index], next[target]] = [next[target], next[index]]
-      return next
-    })
+    setManualOrder(true)
+    setStopIds(next)
+  }
+
+  function orderByShortestWalk() {
+    setSent(false)
+    setManualOrder(false)
   }
 
   function send() {
@@ -159,7 +251,10 @@ export default function PubCrawl() {
     <div className="page crawl">
       <header>
         <h1 className="page__title">Plan a pub crawl</h1>
-        <p className="page__subtitle">Pick a start time, then choose venues in the order you want to visit them.</p>
+        <p className="page__subtitle">
+          Pick a start time and the venues you want, on the map or the list. We put them in the order with the
+          shortest walk between each one.
+        </p>
       </header>
 
       <div className="crawl__options">
@@ -210,7 +305,8 @@ export default function PubCrawl() {
           ) : (
             <div className="venue-options">
               {venues.map((v) => {
-                const index = stopIds.indexOf(v.id)
+                // Number badges follow the walking order, not the order venues were tapped.
+                const index = stops.findIndex((s) => s.id === v.id)
                 const best = cheapest(v.deals)
                 return (
                   <button
@@ -240,10 +336,36 @@ export default function PubCrawl() {
           <h2 id="route-title" className="section-title">
             Your route
           </h2>
+          <LazyCrawlMap
+            venues={venues}
+            stops={stops}
+            center={config.center}
+            zoom={config.zoom}
+            onToggle={toggleVenue}
+            className="crawl__map"
+          />
           {legs.length === 0 ? (
-            <p className="muted">Choose venues to build your route. Choose one again to remove it.</p>
+            <p className="muted">
+              Tap venues on the map or in the list to build your route. Tap one again to remove it.
+            </p>
           ) : (
             <>
+              {legs.length > 1 &&
+                (manualOrder ? (
+                  <div className="crawl__order">
+                    <p className="muted">
+                      Your own order: {walkTotal} min walking
+                      {walkTotal > shortestWalk && ` (${walkTotal - shortestWalk} min more than the shortest)`}.
+                    </p>
+                    <button type="button" className="btn btn--ghost" onClick={orderByShortestWalk}>
+                      Order for the shortest walk
+                    </button>
+                  </div>
+                ) : (
+                  <p className="crawl__order muted">
+                    Ordered for the shortest walk: {walkTotal} min in total. Use Earlier and Later to change it.
+                  </p>
+                ))}
               <ol className="route">
                 {legs.map((leg, i) => (
                   <li key={leg.venue.id} className="route__stop">
@@ -289,6 +411,7 @@ export default function PubCrawl() {
                 <p>
                   {legs.length} {legs.length === 1 ? 'stop' : 'stops'} · {formatTime(clock(nightMinutes(start)))}–
                   {formatTime(clock(end))}
+                  {walkTotal > 0 && ` · ${walkTotal} min walking`}
                 </p>
                 <p className="route__total">
                   Total <strong>{formatPrice(total) || '£0'}</strong>
@@ -306,7 +429,7 @@ export default function PubCrawl() {
               </button>
               {sent && (
                 <p className="notice notice--info" role="status">
-                  Sent to your crew. <Link to="/friends">See it on Friends</Link>. (Prototype: nothing leaves this browser
+                  Sent to your crew. <Link to="/societies">See it on Societies</Link>. (Prototype: nothing leaves this browser
                   yet.)
                 </p>
               )}
@@ -316,12 +439,11 @@ export default function PubCrawl() {
                 onClick={() => {
                   setStopIds([])
                   setSent(false)
+                  setManualOrder(false)
                 }}
               >
                 Start again
               </button>
-
-              <LazyDealsMap deals={legs.map((l) => l.deal)} center={config.center} zoom={config.zoom} className="crawl__map" />
             </>
           )}
         </aside>

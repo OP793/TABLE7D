@@ -1,10 +1,53 @@
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 
 const OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+
+// Walking routes along real streets, from the OpenStreetMap community's foot router (the one
+// openstreetmap.org uses for directions). Only the stops' coordinates are sent. If it can't be
+// reached the map falls back to straight lines between stops.
+const FOOT_ROUTER = 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/'
+const ROUTE_TIMEOUT_MS = 8000
+const routeCache = new Map<string, [number, number][]>()
+
+function routeKey(points: [number, number][]): string {
+  return points.map(([lat, lng]) => `${lng.toFixed(5)},${lat.toFixed(5)}`).join(';')
+}
+
+/** The walking path through the points in order, or null while loading or if routing failed. */
+function useWalkingRoute(points: [number, number][]): [number, number][] | null {
+  const key = points.length > 1 ? routeKey(points) : ''
+  const [route, setRoute] = useState<{ key: string; path: [number, number][] } | null>(null)
+
+  useEffect(() => {
+    if (!key || routeCache.has(key)) return
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), ROUTE_TIMEOUT_MS)
+    fetch(`${FOOT_ROUTER}${key}?overview=full&geometries=geojson`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`router ${res.status}`))))
+      .then((data: { code?: string; routes?: { geometry?: { coordinates?: [number, number][] } }[] }) => {
+        const coords = data.code === 'Ok' ? data.routes?.[0]?.geometry?.coordinates : undefined
+        if (!coords || coords.length < 2) return
+        const path = coords.map(([lng, lat]) => [lat, lng] as [number, number])
+        routeCache.set(key, path)
+        setRoute({ key, path })
+      })
+      .catch(() => {
+        // Offline, blocked or timed out: keep the straight lines.
+      })
+      .finally(() => window.clearTimeout(timer))
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [key])
+
+  if (!key) return null
+  return routeCache.get(key) ?? (route?.key === key ? route.path : null)
+}
 
 export interface CrawlMapVenue {
   id: string
@@ -62,6 +105,7 @@ function FitView({ points, fallback, zoom }: { points: [number, number][]; fallb
 export function CrawlMap({ venues, stops, center, zoom, onToggle, className }: Props) {
   const stopIndex = useMemo(() => new Map(stops.map((s, i) => [s.id, i])), [stops])
   const line = useMemo<[number, number][]>(() => stops.map((s) => [s.lat, s.lng]), [stops])
+  const walking = useWalkingRoute(line)
   const fitPoints = stops.length > 0 ? line : venues.map((v) => [v.lat, v.lng] as [number, number])
 
   return (
@@ -69,7 +113,9 @@ export function CrawlMap({ venues, stops, center, zoom, onToggle, className }: P
       <MapContainer center={center} zoom={zoom} scrollWheelZoom attributionControl style={{ height: '100%', width: '100%' }}>
         <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxZoom={19} />
         <FitView points={fitPoints} fallback={center} zoom={zoom} />
-        {line.length > 1 && <Polyline positions={line} pathOptions={{ className: 'crawl-line' }} interactive={false} />}
+        {line.length > 1 && (
+          <Polyline positions={walking ?? line} pathOptions={{ className: 'crawl-line' }} interactive={false} />
+        )}
         {venues
           .filter((v) => !stopIndex.has(v.id))
           .map((v) => (

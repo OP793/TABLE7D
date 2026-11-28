@@ -30,12 +30,14 @@ Everyone can use the app. Browsing needs no account; everything interactive work
 | Action | Not signed in | Signed in (anonymous is fine) | + confirmed 18+ | Venue staff | Admin |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Browse deals tonight or any night, venues, cities | ✓ | ✓ | ✓ | ✓ | ✓ |
+| See societies, their upcoming events and shared crawls | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Log a view or save | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Confirm 18+ | | ✓ | | | |
 | Upload a poster and run extract-deal, submit a draft deal | | ✓ | ✓ | ✓ | ✓ |
-| "Still on?" votes, start a check-in | | | ✓ | ✓ | ✓ |
+| Register a society, edit its page, post its events | | ✓ (own society) | ✓ | ✓ | ✓ |
+| "Still on?" votes, start a check-in, plan a pub crawl | | | ✓ | ✓ | ✓ |
 | Redeem codes, venue stats, live check-in feed | | | | own venue | all venues |
-| Approve, reject or edit deals; manage venues, cities, featured slots | | | | | ✓ |
+| Approve, reject or edit deals; see uploaded posters; manage venues, cities, featured slots; verify or hide societies | | | | | ✓ |
 
 ## Auth flow
 
@@ -183,7 +185,7 @@ Nights are 06:00 to 06:00 local. At most 366 nights per call.
 ## Poster → deal
 
 1. **Downscale in the browser** to about 1600 px on the long edge and export JPEG (this also converts iPhone HEIC). Max 5 MB; JPEG, PNG or WebP.
-2. **Upload** into the user's own folder of the private `posters` bucket. Nobody can read posters back from the browser.
+2. **Upload** into the user's own folder of the private `posters` bucket. Only admins can read posters back (to review drafts); nobody else can, not even the uploader.
    ```ts
    const { data: { user } } = await supabase.auth.getUser()
    const path = `${user!.id}/${Date.now()}.jpg`
@@ -250,6 +252,139 @@ Response 200 (takes roughly 5 to 30 seconds; show a spinner):
 | `discriminatory` | Different prices or entry by sex, gender or another protected characteristic ("ladies drink free") |
 | `not_fixed_price` | No single clear price ("from £2", "20% off", "happy hour prices") |
 
+## Societies and events
+
+Any signed-in user (anonymous is fine) can register a society and becomes its owner. The page is public straight away with `verified: false`; an admin can verify it or hide it. One person can register up to 3 societies.
+
+```ts
+const { data: society, error } = await supabase.rpc('register_society', {
+  p_city: 'newcastle',
+  p_name: 'Rock Climbing Society',
+  p_university: 'Newcastle University', // optional, free text
+  p_description: 'Weekly bouldering, then food.', // optional, max 1000
+  p_instagram: '@ncl_climb', // optional
+  p_website: 'https://climb.example', // optional, http(s) only
+})
+// → the societies row: { id, slug: 'rock-climbing-society', verified: false, status: 'active', … }
+// Errors: 400 bad name/handle/website, 409 'you can register at most 3 societies', 404 unknown city
+```
+
+Society page and events:
+
+```ts
+const { data: society } = await supabase.from('societies').select('*').eq('city_id', 'newcastle').eq('slug', slug).single()
+const { data: events } = await supabase.rpc('upcoming_events', { p_city: 'newcastle', p_society_id: society.id })
+
+// Every upcoming event in the city, soonest first (max 100; p_limit to change)
+const { data: all } = await supabase.rpc('upcoming_events', { p_city: 'newcastle' })
+// [{ event_id, society_id, society_name, society_slug, society_verified, title, description,
+//    starts_at, ends_at, status: 'scheduled' | 'cancelled', venue_id, venue_name, area, lat, lng,
+//    meeting_point, ticket_url, crawl_id }]
+```
+
+"Upcoming" means it hasn't finished yet (or started under 4 hours ago when there's no end time). Events of hidden societies don't appear.
+
+Running a society (members only; who runs a society is never public):
+
+```ts
+// Which societies do I run?
+await supabase.from('society_members').select('role, societies(id, name, slug)')
+
+// Owners edit the profile: name, university, description, instagram_handle, website
+await supabase.from('societies').update({ description: 'New term, new walls' }).eq('id', societyId)
+
+// Members post, edit, cancel and delete events
+await supabase.from('society_events').insert({
+  society_id: societyId,
+  title: 'Freshers crawl',
+  starts_at: '2026-12-04T19:00:00Z',
+  ends_at: '2026-12-04T23:00:00Z', // optional, at most 3 days after the start
+  venue_id: venueId, // optional, where it starts
+  meeting_point: 'Outside Grey\'s Monument', // optional
+  ticket_url: 'https://…', // optional
+  crawl_id: crawlId, // optional, must be a shared crawl (below)
+})
+await supabase.from('society_events').update({ status: 'cancelled' }).eq('id', eventId)
+```
+
+`starts_at` must be between now and a year ahead. Owners can't verify their own society; that's `moderate_society` (admins).
+
+## Pub crawl planner
+
+Signed in and 18+. Claude picks and orders the stops from that night's live deals (it can't invent venues or deals); the server works out walking times and checks every stop is open when you'd arrive, then sets all the times. If the AI is down, a simple planner still produces a crawl (`generated_by: 'fallback'`, with a warning). At most 5 stops, 40 to 75 minutes each, and every crawl comes with the same safety tips.
+
+```ts
+const { data, error } = await supabase.functions.invoke('plan-crawl', {
+  body: {
+    city_id: 'newcastle',
+    night: '2026-11-28', // optional, default tonight; up to 13 days ahead
+    start_time: '20:00', // optional, default 20:00; tonight it moves to now if that has passed
+    stops: 4, // optional, 2 to 5, default 4
+    area: 'Ouseburn', // optional, where to start
+    start_lat: 54.9738, start_lng: -1.6131, // optional, both or neither
+    budget_pence: 2000, // optional, one deal at each stop
+    include_food: true, // optional, default true
+    vibe: 'cheap cocktails, nothing too loud', // optional, max 200 characters
+  },
+})
+```
+
+Response 200 (about 5 to 20 seconds):
+
+```json
+{
+  "crawl": {
+    "id": "c1a0…",
+    "title": "City Centre to the Quayside",
+    "summary": "Three easy stops, finishing by the river.",
+    "night_date": "2026-11-28",
+    "generated_by": "ai",
+    "is_public": false,
+    "stops": [
+      {
+        "order": 1,
+        "venue_id": "0d000000-0000-4000-8000-000000000001",
+        "venue_name": "The Placeholder Arms",
+        "area": "City Centre",
+        "lat": 54.9741,
+        "lng": -1.6147,
+        "deal_id": "…",
+        "deal_title": "£3 house spirit & mixer",
+        "category": "drinks",
+        "price_pence": 300,
+        "arrive": "20:00",
+        "leave": "20:45",
+        "walk_minutes": 0,
+        "note": "Ease in with a cheap round."
+      }
+    ],
+    "safety_tips": ["Eat before you go, and drink water between drinks.", "…"],
+    "preferences": { "start_time": "20:00", "stops": 4, "…": "…" },
+    "created_at": "…"
+  },
+  "estimated_spend_pence": 1100,
+  "warnings": []
+}
+```
+
+- Times are local "HH:MM"; `walk_minutes` is from the previous stop (estimated: straight line plus 30%, at walking pace).
+- Errors: 400 bad input, 401 not signed in, 403 not 18+, 404 unknown city, 422 not enough deals that night after the start time, 429 rate limit (10 plans per person per hour; `Retry-After` in seconds).
+- Deals with compliance flags are never used, even if an admin approved them with an override.
+
+Crawls are saved and private to whoever planned them until they share them:
+
+```ts
+// My crawls (filter by me: shared crawls from other people are readable too)
+await supabase.from('pub_crawls').select('*').eq('created_by', user.id).order('created_at', { ascending: false })
+
+// Share (needed before attaching it to a society event), rename, delete
+await supabase.from('pub_crawls').update({ is_public: true, title: 'Freshers crawl' }).eq('id', crawlId)
+await supabase.from('pub_crawls').delete().eq('id', crawlId)
+
+// Open a shared crawl (anyone, e.g. from an event's crawl_id)
+await supabase.from('pub_crawls').select('*').eq('id', crawlId).single()
+```
+
 ## Moderation (admins)
 
 ```ts
@@ -269,9 +404,20 @@ await supabase.rpc('reject_deal', { p_deal_id: dealId, p_reason: 'Not a current 
 // Venues and paid placement
 await supabase.from('venues').insert({ city_id: 'newcastle', name, slug, area, lat, lng })
 await supabase.from('featured_slots').insert({ venue_id, iso_dow: 6, starts_on: '2026-12-01', ends_on: '2026-12-31' })
+
+// Societies: verify, or hide (and restore with p_status: 'active'). Returns the society row.
+await supabase.rpc('moderate_society', { p_society_id: societyId, p_verified: true })
+await supabase.rpc('moderate_society', { p_society_id: societyId, p_status: 'hidden' })
 ```
 
-A deal needs a venue, at least one day and a start time before it can go live. Submitters can see their own deals, including rejected ones and the reason. Poster images are readable by the service role only. If the review screen needs the photo, the uploader still has it locally; a signed-URL endpoint would be a small addition.
+A deal needs a venue, at least one day and a start time before it can go live. Submitters can see their own deals, including rejected ones and the reason.
+
+Admins can show the poster next to a draft. `source_image_path` is the path inside the `posters` bucket; the URL works for an hour and only admins can create one:
+
+```ts
+const { data } = await supabase.storage.from('posters').createSignedUrl(draft.source_image_path, 60 * 60)
+// data?.signedUrl → use as <img src>
+```
 
 Anyone signed in can also submit a deal by hand. It always lands as a draft owned by them:
 
@@ -281,10 +427,12 @@ await supabase.from('deals').insert({ venue_id, title: '£2 shots', days_of_week
 
 ## Internal (not callable from the browser)
 
-`claim_extraction_job` and `match_venue` are used by the edge function with the service role.
+`claim_extraction_job`, `match_venue`, `claim_crawl_request` and `crawl_candidates` are used by the edge functions with the service role.
 
 ## Known MVP limits
 
-- Anonymous accounts are cheap to create, so a determined person could stack "still on?" votes or spread poster reads across accounts. The overall hourly cap protects the AI budget.
+- Anonymous accounts are cheap to create, so a determined person could stack "still on?" votes, register throwaway societies or spread AI calls across accounts. Poster reads and crawl plans share an overall cap of 300 per hour that protects the AI budget, and admins can hide societies.
+- Shared crawls show the planner's user id (`created_by`), like any public row that records its author.
+- A society has one owner account; adding committee members isn't built yet (the `society_members` table supports it).
 - Views and saves are not de-duplicated.
 - Check-in codes are 4 digits and only work at the venue of the deal; staff can only redeem at their own venue.

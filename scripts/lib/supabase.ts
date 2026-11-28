@@ -1,5 +1,5 @@
 // Shared bits for the scripts. They read .env (via node --env-file-if-exists) and run on your own
-// machine only: some use the service role key, which must never reach a browser or the repo.
+// machine only: some use the secret key, which must never reach a browser or the repo.
 import { createClient } from '@supabase/supabase-js';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -14,18 +14,32 @@ export function env(...names: string[]): Record<string, string> {
   return Object.fromEntries(names.map((name) => [name, process.env[name] as string]));
 }
 
+/** The first of these variables that is set: the new key name first, then its legacy fallback. */
+export function envKey(preferred: string, legacy: string): string {
+  const value = process.env[preferred] || process.env[legacy];
+  if (!value) {
+    console.error(`Missing ${preferred} (or legacy ${legacy}). Copy .env.example to .env and fill it in.`);
+    process.exit(1);
+  }
+  return value;
+}
+
+/** Secret key (sb_secret_…); the legacy service_role key works only while legacy keys are enabled. */
+export const secretKey = () => envKey('SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY');
+
+/** Publishable key (sb_publishable_…); the legacy anon key works only while legacy keys are enabled. */
+export const publishableKey = () => envKey('SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY');
+
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
 /** Bypasses RLS. Scripts only. */
 export function serviceClient(): SupabaseClient {
-  const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = env('SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY');
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, options);
+  return createClient(env('SUPABASE_URL').SUPABASE_URL, secretKey(), options);
 }
 
-/** What the front end uses: the public anon key, with RLS applied. */
+/** What the front end uses: the public publishable key, with RLS applied. */
 export function anonClient(): SupabaseClient {
-  const { SUPABASE_URL, SUPABASE_ANON_KEY } = env('SUPABASE_URL', 'SUPABASE_ANON_KEY');
-  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, options);
+  return createClient(env('SUPABASE_URL').SUPABASE_URL, publishableKey(), options);
 }
 
 export const emailDomain = () => process.env.SEED_EMAIL_DOMAIN || 'demo.test';

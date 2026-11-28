@@ -2,8 +2,9 @@
 // turning the model's tool call into safe draft rows. No Deno APIs and no network, so it also
 // runs under Node for tests (tests/extract.test.ts).
 import type Anthropic from '@anthropic-ai/sdk';
+import { DEFAULT_MODEL, HttpError, isoDay, localDate, nightDate, weekdayName } from '../_shared/common.ts';
 
-export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+export { DEFAULT_MODEL, HttpError, localDate, nightDate, weekdayName };
 /** Same as the posters bucket limit; well under the API's 10 MB (base64) per-image cap. */
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_POST_TEXT_CHARS = 5000;
@@ -24,17 +25,6 @@ export type ComplianceFlag = (typeof COMPLIANCE_FLAGS)[number];
 
 export type ModelRequest = Anthropic.Beta.MessageCreateParamsNonStreaming;
 export type ModelMessage = Pick<Anthropic.Beta.BetaMessage, 'model' | 'stop_reason' | 'content' | 'usage'>;
-
-/** An error whose message is safe to show to the caller. */
-export class HttpError extends Error {
-  status: number;
-  headers: Record<string, string>;
-  constructor(status: number, message: string, headers: Record<string, string> = {}) {
-    super(message);
-    this.status = status;
-    this.headers = headers;
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Request input
@@ -112,40 +102,6 @@ export function toBase64(bytes: Uint8Array): string {
   }
   return btoa(binary);
 }
-
-// ---------------------------------------------------------------------------
-// Dates in the city's timezone (same rules as the database)
-// ---------------------------------------------------------------------------
-function wallClockMs(tz: string, at: Date): number {
-  const parts: Record<string, string> = {};
-  const format = new Intl.DateTimeFormat('en-GB', {
-    timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  });
-  for (const part of format.formatToParts(at)) parts[part.type] = part.value;
-  return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
-}
-
-const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-
-/** Today's calendar date in the city. */
-export function localDate(tz: string, at: Date): string {
-  return isoDay(wallClockMs(tz, at));
-}
-
-/** ((now at time zone tz) - 6 hours)::date, so 00:30 Thursday is still Wednesday night. */
-export function nightDate(tz: string, at: Date): string {
-  return isoDay(wallClockMs(tz, at) - 6 * 3600 * 1000);
-}
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-export const weekdayName = (day: string) => WEEKDAYS[new Date(`${day}T00:00:00Z`).getUTCDay()];
 
 // ---------------------------------------------------------------------------
 // The model request

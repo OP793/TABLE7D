@@ -10,8 +10,8 @@ on conflict (id) do update
       centre_lat = excluded.centre_lat, centre_lng = excluded.centre_lng;
 
 insert into public.venues (id, city_id, name, slug, area, address, lat, lng, is_demo) values
-  ('0d000000-0000-4000-8000-000000000001', 'newcastle', 'The Placeholder Arms', 'the-placeholder-arms', 'Town',     'Demo venue (fictional), Town',     54.9741, -1.6147, true),
-  ('0d000000-0000-4000-8000-000000000002', 'newcastle', 'Lorem Ipsum Lounge',   'lorem-ipsum-lounge',   'Town',     'Demo venue (fictional), Town',     54.9706, -1.6159, true),
+  ('0d000000-0000-4000-8000-000000000001', 'newcastle', 'The Placeholder Arms', 'the-placeholder-arms', 'City Centre', 'Demo venue (fictional), City Centre',54.9741, -1.6147, true),
+  ('0d000000-0000-4000-8000-000000000002', 'newcastle', 'Lorem Ipsum Lounge',   'lorem-ipsum-lounge',   'City Centre', 'Demo venue (fictional), City Centre',54.9706, -1.6159, true),
   ('0d000000-0000-4000-8000-000000000003', 'newcastle', 'The Test Pattern',     'the-test-pattern',     'Jesmond',  'Demo venue (fictional), Jesmond',  54.9868, -1.6063, true),
   ('0d000000-0000-4000-8000-000000000004', 'newcastle', 'Sandbox Social',       'sandbox-social',       'Jesmond',  'Demo venue (fictional), Jesmond',  54.9893, -1.6041, true),
   ('0d000000-0000-4000-8000-000000000005', 'newcastle', 'The Dummy Data Tap',   'the-dummy-data-tap',   'Ouseburn', 'Demo venue (fictional), Ouseburn', 54.9727, -1.5897, true),
@@ -52,7 +52,16 @@ insert into public.deals (
    '{"entry"}', '{6}', '22:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '2 days'),
   ('de000000-0000-4000-8000-000000000009', '0d000000-0000-4000-8000-000000000006',
    'Free entry with student ID', 'Thursday student night, 10pm to 3am. Demo deal.', 'entry', 0,
-   '{"entry"}', '{4}', '22:00', '03:00', current_date - 30, 'manual', 'live', now() - interval '3 days')
+   '{"entry"}', '{4}', '22:00', '03:00', current_date - 30, 'manual', 'live', now() - interval '3 days'),
+  ('de000000-0000-4000-8000-000000000010', '0d000000-0000-4000-8000-000000000005',
+   '£3.50 pints of pale', 'House pale ale on Mondays. Demo deal.', 'drinks', 350,
+   '{"pint of pale ale"}', '{1}', '17:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '2 days'),
+  ('de000000-0000-4000-8000-000000000011', '0d000000-0000-4000-8000-000000000003',
+   'Midweek £3 ciders', 'Any cider on draught. Demo deal.', 'drinks', 300,
+   '{"pint of cider"}', '{3}', '19:00', '23:00', current_date - 30, 'manual', 'live', now() - interval '1 day'),
+  ('de000000-0000-4000-8000-000000000012', '0d000000-0000-4000-8000-000000000001',
+   'Fish & chips and a pint £10', 'Friday supper deal. Demo deal.', 'food', 1000,
+   '{"fish and chips","pint of house lager"}', '{5}', '17:00', '21:00', current_date - 30, 'manual', 'live', now() - interval '2 days')
 on conflict (id) do update
   set venue_id = excluded.venue_id, title = excluded.title, description = excluded.description,
       category = excluded.category, price_pence = excluded.price_pence, items = excluded.items,
@@ -68,3 +77,34 @@ insert into public.featured_slots (id, venue_id, iso_dow, starts_on, ends_on) va
 on conflict (id) do update
   set venue_id = excluded.venue_id, iso_dow = excluded.iso_dow,
       starts_on = excluded.starts_on, ends_on = excluded.ends_on;
+
+-- Two FICTIONAL demo societies with upcoming events (times relative to when the seed runs).
+-- They have no owner account; admins manage them.
+insert into public.societies (id, city_id, name, slug, university, description, instagram_handle, verified, is_demo) values
+  ('5c000000-0000-4000-8000-000000000001', 'newcastle', 'Demo Board Games Society', 'demo-board-games-society',
+   'Newcastle University', 'Fictional demo society: weekly games nights and the odd quiz.', null, true, true),
+  ('5c000000-0000-4000-8000-000000000002', 'newcastle', 'Demo Hiking Club', 'demo-hiking-club',
+   'Northumbria University', 'Fictional demo society: Sunday walks, then a pub lunch.', null, false, true)
+on conflict (id) do update
+  set name = excluded.name, slug = excluded.slug, university = excluded.university,
+      description = excluded.description, verified = excluded.verified, status = 'active', is_demo = true;
+
+insert into public.society_events (id, society_id, title, description, starts_at, ends_at, venue_id, meeting_point) values
+  ('5e000000-0000-4000-8000-000000000001', '5c000000-0000-4000-8000-000000000001',
+   'Games night', 'Bring a game or borrow one of ours. Demo event.',
+   ((current_date + 1) + time '19:00') at time zone 'Europe/London',
+   ((current_date + 1) + time '22:00') at time zone 'Europe/London',
+   '0d000000-0000-4000-8000-000000000002', null),
+  ('5e000000-0000-4000-8000-000000000002', '5c000000-0000-4000-8000-000000000001',
+   'Welcome social', 'Meet the committee. Demo event.',
+   ((current_date + 3) + time '20:00') at time zone 'Europe/London', null,
+   '0d000000-0000-4000-8000-000000000003', null),
+  ('5e000000-0000-4000-8000-000000000003', '5c000000-0000-4000-8000-000000000002',
+   'Coast walk and pub lunch', 'Eight miles, then food. Demo event.',
+   ((current_date + 8) + time '10:00') at time zone 'Europe/London',
+   ((current_date + 8) + time '16:00') at time zone 'Europe/London',
+   '0d000000-0000-4000-8000-000000000004', 'Haymarket Metro entrance')
+on conflict (id) do update
+  set society_id = excluded.society_id, title = excluded.title, description = excluded.description,
+      starts_at = excluded.starts_at, ends_at = excluded.ends_at, venue_id = excluded.venue_id,
+      meeting_point = excluded.meeting_point, status = 'scheduled';

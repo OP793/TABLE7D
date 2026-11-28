@@ -1,23 +1,28 @@
 // End-to-end check against the hosted project in .env:
 //   upload the sample poster -> extract-deal -> approve -> deals_tonight lists it -> start_checkin
-//   -> redeem_checkin -> a Realtime event arrives (with no user ids) and venue_stats goes up by one.
+//   -> redeem_checkin -> a Realtime event arrives (with no user ids) and venue_stats goes up by one
+//   -> plan-crawl for tomorrow -> register a society -> share the crawl as a society event
+//   -> a signed-out visitor sees the event and opens the crawl.
 // It uses throwaway student / staff / admin accounts at the demo venue and deletes everything it
-// created at the end. Makes one model call (a few pence).   npm run smoke
+// created at the end. Makes two model calls (a few pence).   npm run smoke
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
-import { nightDate } from '../supabase/functions/extract-deal/extract.ts';
-import { DEMO_VENUE, emailDomain, env, serviceClient } from './lib/supabase.ts';
+import { addDays, nightDate } from '../supabase/functions/_shared/common.ts';
+import { DEMO_VENUE, anonClient, emailDomain, serviceClient } from './lib/supabase.ts';
 
 const CITY = 'newcastle';
-const { SUPABASE_URL, SUPABASE_ANON_KEY } = env('SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY');
 const service = serviceClient();
-const newClient = () =>
-  createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const newClient = anonClient;
 
-const created = { users: [] as string[], poster: null as string | null, jobId: null as string | null, deals: [] as string[] };
+const created = {
+  users: [] as string[],
+  poster: null as string | null,
+  jobId: null as string | null,
+  deals: [] as string[],
+  societies: [] as string[],
+};
 const clients: SupabaseClient[] = [];
 const notes: string[] = [];
 
@@ -66,6 +71,22 @@ async function throwaway(role: 'student' | 'venue_staff' | 'admin') {
   return { id, client, token: session.access_token };
 }
 
+/** Token use of the latest logged AI call, priced at Claude Sonnet 5.5 list prices ($2 in / $10 out per million). */
+async function aiCost(table: 'extraction_jobs' | 'crawl_requests', column: string, value: string): Promise<string> {
+  const { data } = await service
+    .from(table)
+    .select('raw_response')
+    .eq(column, value)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const raw = (data?.raw_response ?? null) as { model?: string; usage?: { input_tokens?: number; output_tokens?: number } } | null;
+  if (!raw?.usage) return 'no token usage recorded (the simple planner made no AI call)';
+  const input = raw.usage.input_tokens ?? 0;
+  const output = raw.usage.output_tokens ?? 0;
+  return `${raw.model}: ${input} tokens in, ${output} out, about $${((input * 2 + output * 10) / 1e6).toFixed(4)}`;
+}
+
 async function redeemedTonight(client: SupabaseClient, night: string): Promise<number> {
   const rows = must(
     await client.rpc('venue_stats', { p_venue_id: DEMO_VENUE.id, p_from: night, p_to: night }),
@@ -111,6 +132,7 @@ async function run() {
     );
   }
   for (const warning of extraction.warnings) console.log(`  warning: ${warning}`);
+  console.log(`  cost: ${await aiCost('extraction_jobs', 'id', extraction.job_id)}`);
 
   const draft = extraction.drafts.find((d: { title: string }) => /pint/i.test(d.title)) ?? extraction.drafts[0];
   const patch: Record<string, unknown> = {};
@@ -149,20 +171,29 @@ async function run() {
     await staff.client.realtime.setAuth(staff.token);
     let arrived: (row: Record<string, unknown>) => void = () => {};
     const next = new Promise<Record<string, unknown>>((resolve) => (arrived = resolve));
-    const channel: RealtimeChannel = staff.client.channel(`venue-${DEMO_VENUE.id}`).on(
-      'postgres_changes',
-      { event: 'INSERT', schema: 'public', table: 'checkin_events', filter: `venue_id=eq.${DEMO_VENUE.id}` },
-      (payload) => {
-        if (payload.new.deal_id === draft.id) arrived(payload.new);
-      },
-    );
+    let listening: () => void = () => {};
+    const databaseReady = new Promise<void>((resolve) => (listening = resolve));
+    const channel: RealtimeChannel = staff.client
+      .channel(`venue-${DEMO_VENUE.id}`)
+      .on('system', {}, (message: { extension?: string; status?: string }) => {
+        // "Subscribed to PostgreSQL": only from here on are inserts streamed. On a cold project
+        // this can take several seconds after SUBSCRIBED.
+        if (message?.extension === 'postgres_changes' && message?.status === 'ok') listening();
+      })
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'checkin_events', filter: `venue_id=eq.${DEMO_VENUE.id}` },
+        (payload) => {
+          if (payload.new.deal_id === draft.id) arrived(payload.new);
+        },
+      );
     await new Promise<void>((resolve, reject) =>
       channel.subscribe((status, error) => {
         if (status === 'SUBSCRIBED') resolve();
         else if (status !== 'CLOSED') reject(error ?? new Error(status));
       }),
     );
-    await sleep(1500); // give the server a moment to start streaming changes
+    await within(databaseReady, 30_000, 'Realtime never confirmed it was listening to the database');
     return { next };
   });
 
@@ -181,6 +212,64 @@ async function run() {
     const after = await redeemedTonight(staff.client, night);
     if (after !== before + 1) throw new Error(`redeemed went from ${before} to ${after}`);
   });
+
+  // Societies and the crawl planner. Tomorrow night always has deals at 2+ venues (seed + the
+  // every-night deal approved above), whatever the time is now.
+  const tomorrow = addDays(night, 1);
+  const planned = await step('student plans a pub crawl for tomorrow night', async () => {
+    const { data, error } = await student.client.functions.invoke('plan-crawl', {
+      body: { city_id: CITY, night: tomorrow, start_time: '19:00', stops: 3 },
+    });
+    if (error) {
+      const context = (error as { context?: Response }).context;
+      const body = context ? await context.json().catch(() => null) : null;
+      throw new Error(body?.error ?? error.message);
+    }
+    if (data.crawl.stops.length < 2) throw new Error('fewer than two stops');
+    return data;
+  });
+  console.log(`  "${planned.crawl.title}" (${planned.crawl.generated_by}), about £${(planned.estimated_spend_pence / 100).toFixed(2)}`);
+  for (const stop of planned.crawl.stops) {
+    console.log(`  ${stop.order}. ${stop.arrive}-${stop.leave} ${stop.venue_name}: ${stop.deal_title} (${stop.walk_minutes} min walk) ${stop.note}`);
+  }
+  for (const warning of planned.warnings) console.log(`  warning: ${warning}`);
+  console.log(`  cost: ${await aiCost('crawl_requests', 'user_id', student.id)}`);
+  if (planned.crawl.generated_by !== 'ai') notes.push(`plan-crawl used the simple planner: ${planned.warnings[0] ?? ''}`);
+
+  const society = await step('student registers a society', async () => {
+    const row = must(
+      await student.client.rpc('register_society', { p_city: CITY, p_name: `Smoke Test Society ${randomBytes(3).toString('hex')}` }),
+      'register_society',
+    ) as { id: string; slug: string };
+    created.societies.push(row.id);
+    return row;
+  });
+
+  await step('they share the crawl and post it as a society event', async () => {
+    must(await student.client.from('pub_crawls').update({ is_public: true }).eq('id', planned.crawl.id), 'share crawl');
+    must(
+      await student.client.from('society_events').insert({
+        society_id: society.id,
+        title: 'Smoke test crawl',
+        starts_at: new Date(Date.now() + 24 * 3_600_000).toISOString(),
+        venue_id: planned.crawl.stops[0].venue_id,
+        crawl_id: planned.crawl.id,
+      }),
+      'add event',
+    );
+  });
+
+  await step('anyone sees the event on the society page and can open its crawl', async () => {
+    const visitor = newClient();
+    const events = must(await visitor.rpc('upcoming_events', { p_city: CITY, p_society_id: society.id }), 'upcoming_events') as {
+      crawl_id: string | null;
+    }[];
+    if (!events.some((event) => event.crawl_id === planned.crawl.id)) throw new Error('event not listed');
+    const crawl = must(await visitor.from('pub_crawls').select('id, stops').eq('id', planned.crawl.id).single(), 'open crawl') as {
+      stops: unknown[];
+    };
+    if (crawl.stops.length !== planned.crawl.stops.length) throw new Error('shared crawl looks different');
+  });
 }
 
 async function cleanUp() {
@@ -194,9 +283,12 @@ async function cleanUp() {
     await service.from('checkin_events').delete().in('deal_id', deals);
     await service.from('deals').delete().in('id', deals);
   }
+  if (created.societies.length > 0) await service.from('societies').delete().in('id', created.societies);
   if (created.poster) await service.storage.from('posters').remove([created.poster]);
-  for (const id of created.users) await service.auth.admin.deleteUser(id);
-  console.log(`  cleaned up ${deals.length} deal(s), ${created.users.length} throwaway user(s) and the uploaded poster`);
+  for (const id of created.users) await service.auth.admin.deleteUser(id); // their crawls go with them
+  console.log(
+    `  cleaned up ${deals.length} deal(s), ${created.societies.length} society, ${created.users.length} throwaway user(s) and the uploaded poster`,
+  );
 }
 
 let failed = false;

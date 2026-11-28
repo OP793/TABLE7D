@@ -24,7 +24,7 @@ test('every public table has row level security enabled', async () => {
   assert.deepEqual(rows, []);
 });
 
-test('seed loads two cities, six demo venues, nine live deals and one featured slot', async () => {
+test('seed loads two cities, six demo venues, twelve live deals and one featured slot', async () => {
   const { rows } = await db.query<Record<string, number>>(
     `select (select count(*) from public.cities)::int as cities,
             (select count(*) from public.venues where is_demo)::int as demo_venues,
@@ -32,7 +32,7 @@ test('seed loads two cities, six demo venues, nine live deals and one featured s
             (select count(*) from public.deals where status = 'live')::int as live_deals,
             (select count(*) from public.featured_slots)::int as featured`,
   );
-  assert.deepEqual(rows[0], { cities: 2, demo_venues: 6, areas: 4, live_deals: 9, featured: 1 });
+  assert.deepEqual(rows[0], { cities: 2, demo_venues: 6, areas: 4, live_deals: 12, featured: 1 });
 });
 
 test('seed covers every night of the week', async () => {
@@ -42,15 +42,20 @@ test('seed covers every night of the week', async () => {
   assert.deepEqual(rows.map((r) => r.day), [1, 2, 3, 4, 5, 6, 7]);
 });
 
+test("seed areas use the front end's names (its area chips include City Centre, not Town)", async () => {
+  const { rows } = await db.query<{ area: string }>('select distinct area from public.venues where is_demo order by 1');
+  assert.deepEqual(rows.map((r) => r.area), ['City Centre', 'Jesmond', 'Ouseburn', 'Quayside']);
+});
+
 test('seed is safe to re-run', async () => {
   await db.exec((await import('node:fs')).readFileSync('supabase/seed.sql', 'utf8'));
   const { rows } = await db.query<{ n: number }>('select count(*)::int as n from public.deals');
-  assert.equal(rows[0].n, 9);
+  assert.equal(rows[0].n, 12);
 });
 
 test('anon can read public data but cannot write anything', async () => {
   const deals = await rowsAs(db, null, 'select id from public.deals');
-  assert.equal(deals.length, 9);
+  assert.equal(deals.length, 12);
   await assert.rejects(
     rowsAs(db, null, `insert into public.deals (title) values ('x')`),
     /permission denied/,
@@ -146,7 +151,7 @@ test('RPC-only tables reject direct writes from API roles', async () => {
   }
 });
 
-test('posters: users upload only into their own folder and cannot read objects back', async () => {
+test('posters: users upload only into their own folder; only admins can read them back', async () => {
   await rowsAs(db, student, `insert into storage.objects (bucket_id, name) values ('posters', $1)`, [
     `${student}/poster.jpg`,
   ]);
@@ -160,7 +165,15 @@ test('posters: users upload only into their own folder and cannot read objects b
     rowsAs(db, null, `insert into storage.objects (bucket_id, name) values ('posters', 'anon/x.jpg')`),
     /row-level security/,
   );
-  assert.equal((await rowsAs(db, student, 'select id from storage.objects')).length, 0);
+  assert.equal((await rowsAs(db, student, 'select id from storage.objects')).length, 0, 'not even their own');
+  assert.equal((await rowsAs(db, otherStudent, 'select id from storage.objects')).length, 0);
+  assert.equal((await rowsAs(db, null, 'select id from storage.objects')).length, 0);
+  const forAdmin = await rowsAs<{ name: string }>(db, admin, `select name from storage.objects where bucket_id = 'posters'`);
+  assert.deepEqual(forAdmin.map((o) => o.name), [`${student}/poster.jpg`], 'admins can review posters');
+  await db.exec(`insert into storage.buckets (id, name) values ('other', 'other');
+                 insert into storage.objects (bucket_id, name) values ('other', 'private.jpg');`);
+  const otherBucket = await rowsAs(db, admin, `select name from storage.objects where bucket_id = 'other'`);
+  assert.equal(otherBucket.length, 0, 'the admin rule covers the posters bucket only');
   const [bucket] = (await db.query<{ public: boolean }>(`select public from storage.buckets where id = 'posters'`)).rows;
   assert.equal(bucket.public, false);
 });

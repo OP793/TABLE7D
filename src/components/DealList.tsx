@@ -1,4 +1,5 @@
 import type { DealRow } from '../types/api'
+import { groupOffers } from '../lib/offers'
 import { DealCard } from './DealCard'
 
 interface Props {
@@ -13,8 +14,8 @@ export function DealList({ deals, userPos, layout = 'grid', onHover }: Props) {
   const anyFeatured = deals.some((d) => d.featured)
   return (
     <div className={`deal-list deal-list--${layout}`}>
-      {deals.map((deal) => (
-        <DealCard key={deal.id} deal={deal} userPos={userPos} onHover={onHover} />
+      {groupOffers(deals).map((offers) => (
+        <DealCard key={offers[0].id} offers={offers} userPos={userPos} onHover={onHover} />
       ))}
       {anyFeatured && (
         <p className="deal-list__footnote">

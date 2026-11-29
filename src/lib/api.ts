@@ -577,6 +577,11 @@ function rememberDeals(deals: DealRow[]): void {
   for (const deal of deals) dealMemory.set(deal.id, deal)
 }
 
+/** Every deal seen so far this session (for finding a deal's other offers at the same time). */
+export function knownDeals(): Iterable<DealRow> {
+  return dealMemory.values()
+}
+
 export function peekDeal(id: string): DealRow | undefined {
   return dealMemory.get(id) ?? findCached(id)
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
 import { Link } from 'react-router'
 import { hasCoords } from '../lib/deals'
+import { groupOffers, offerTitles } from '../lib/offers'
 import { formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
 
@@ -45,7 +46,9 @@ function escapeHtml(text: string): string {
 function pinIcon(group: VenueGroup, highlighted = false): L.DivIcon {
   const priced = group.deals.filter((d) => d.price_pence !== null).sort((a, b) => a.price_pence! - b.price_pence!)
   const label = priced.length ? formatPrice(priced[0].price_pence) : 'Deal'
-  const extra = group.deals.length > 1 ? `<small>+${group.deals.length - 1}</small>` : ''
+  // Deals at the same time count once: they're one set of offers.
+  const sets = groupOffers(group.deals).length
+  const extra = sets > 1 ? `<small>+${sets - 1}</small>` : ''
   const live = group.deals.some((d) => d.live_now)
   const featured = group.deals.some((d) => d.featured)
   const classes = ['pin', live ? 'pin--live' : '', featured ? 'pin--featured' : '', highlighted ? 'pin--hover' : '']
@@ -143,20 +146,30 @@ export function DealsMap({ deals, center, zoom, compact = false, className, high
                 <div className="deal-popup__venue">{group.name}</div>
                 <div className="deal-popup__area">{group.area}</div>
                 <ul className="deal-popup__deals">
-                  {group.deals.map((deal) => (
+                  {groupOffers(group.deals).map((offers) => {
+                    const deal = offers[0]
+                    const { heading, titles } = offerTitles(offers)
+                    return (
                     <li key={deal.id}>
                       <Link to={`/deal/${deal.id}`} className="deal-popup__deal">
-                        <span className="deal-popup__title">{deal.title}</span>
+                        <span className="deal-popup__title">{heading}</span>
+                        {offers.length > 1 && <span className="deal-popup__offers">{titles.join(' · ')}</span>}
                         <span className="deal-popup__meta">
-                          {deal.featured && <span className="badge badge--featured">Featured</span>}
+                          {offers.some((d) => d.featured) && <span className="badge badge--featured">Featured</span>}
                           {deal.live_now && <span className="badge badge--live">Live now</span>}
                           <span>{timeWindow(deal.start_time, deal.end_time)}</span>
-                          {deal.price_pence !== null && <strong>{formatPrice(deal.price_pence)}</strong>}
+                          {deal.price_pence !== null && (
+                            <strong>
+                              {offers.length > 1 && offers.some((d) => d.price_pence !== deal.price_pence) && 'from '}
+                              {formatPrice(deal.price_pence)}
+                            </strong>
+                          )}
                         </span>
-                        <span className="deal-popup__cta">See deal ›</span>
+                        <span className="deal-popup__cta">{offers.length > 1 ? 'See deals ›' : 'See deal ›'}</span>
                       </Link>
                     </li>
-                  ))}
+                    )
+                  })}
                 </ul>
               </Popup>
             </Marker>

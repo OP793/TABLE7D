@@ -337,3 +337,29 @@
     stroke-dashoffset: 0;
   }
 }
+
+.deal__offers {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.deal__offer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.deal__offer:hover {
+  background: var(--surface-2);
+}
+
+.deal__offer[aria-current='true'] {
+  border-color: var(--accent-2);
+  background: var(--surface-2);
+}

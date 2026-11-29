@@ -8,6 +8,7 @@ import { getDealsTonight } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { sortDeals, useNearMe, type SortMode } from '../lib/deals'
+import { groupOffers } from '../lib/offers'
 import { formatTime } from '../lib/format'
 import { useAsync, useMediaQuery, WIDE } from '../lib/hooks'
 
@@ -50,7 +51,9 @@ export default function Tonight() {
 
   const deals = data?.deals ?? []
   const sorted = useMemo(() => sortDeals(deals, sort, near.position), [deals, sort, near.position])
-  const liveCount = deals.filter((d) => d.live_now).length
+  // Deals at one venue at the same time show as one card, so count them once.
+  const sets = useMemo(() => groupOffers(deals), [deals])
+  const liveCount = sets.filter((offers) => offers[0].live_now).length
 
   if (!config.live) {
     return (
@@ -94,7 +97,7 @@ export default function Tonight() {
         <h1 className="page__title">Tonight in {config.name}</h1>
         {!loading && deals.length > 0 && (
           <p className="page__subtitle" aria-live="polite">
-            {deals.length} {deals.length === 1 ? 'deal' : 'deals'} on tonight
+            {sets.length} {sets.length === 1 ? 'deal' : 'deals'} on tonight
             {liveCount > 0 && (
               <>
                 {' · '}

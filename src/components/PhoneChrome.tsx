@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { BrandMark, CitySelect } from './SiteChrome'
+import { SOCIAL_PATHS } from './SocialTabs'
 
 // Phone layout (screens under 760px): a top bar and bottom tabs, like an app.
 // Wider screens keep SiteHeader and SiteFooter.
@@ -49,11 +50,10 @@ const CalendarIcon = () => (
   </Icon>
 )
 
-const RouteIcon = () => (
+const CameraIcon = () => (
   <Icon>
-    <circle cx="6" cy="18" r="2.5" />
-    <circle cx="18" cy="6" r="2.5" />
-    <path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" />
+    <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2L9 4h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5Z" />
+    <circle cx="12" cy="13" r="3.5" />
   </Icon>
 )
 
@@ -76,31 +76,41 @@ const PersonIcon = () => (
 const ME_PATHS = /^\/(me|login|venue|admin)(\/|$)/
 
 const TABS = [
-  { to: '/', label: 'Tonight', icon: <MoonIcon />, end: true },
-  { to: '/week', label: 'This week', icon: <CalendarIcon />, end: false },
-  { to: '/crawl', label: 'Pub crawl', icon: <RouteIcon />, end: false },
-  { to: '/societies', label: 'Societies', icon: <PeopleIcon />, end: false },
+  { to: '/', label: 'Tonight', icon: <MoonIcon /> },
+  { to: '/week', label: 'This week', icon: <CalendarIcon /> },
+  // Middle tab: scan a bar's board or poster (the Add a deal page).
+  { to: '/add', label: 'Scan', icon: <CameraIcon /> },
+  { to: '/societies', label: 'Social', icon: <PeopleIcon />, paths: SOCIAL_PATHS },
+  { to: '/me', label: 'Me', icon: <PersonIcon />, paths: ME_PATHS },
 ]
 
 /** Bottom tab bar, the phone's main navigation. */
 export function TabBar() {
   const { pathname } = useLocation()
-  const onMe = ME_PATHS.test(pathname)
 
   return (
     <nav className="tab-bar" aria-label="Main">
-      {TABS.map((tab) => (
-        <NavLink key={tab.to} to={tab.to} end={tab.end} className="tab">
-          <span className="tab__icon">{tab.icon}</span>
-          <span className="tab__label">{tab.label}</span>
-        </NavLink>
-      ))}
-      <Link to="/me" className={onMe ? 'tab active' : 'tab'} aria-current={onMe ? 'page' : undefined}>
-        <span className="tab__icon">
-          <PersonIcon />
-        </span>
-        <span className="tab__label">Me</span>
-      </Link>
+      {TABS.map((tab) => {
+        const content = (
+          <>
+            <span className="tab__icon">{tab.icon}</span>
+            <span className="tab__label">{tab.label}</span>
+          </>
+        )
+        if (!tab.paths) {
+          return (
+            <NavLink key={tab.to} to={tab.to} end={tab.to === '/'} className="tab">
+              {content}
+            </NavLink>
+          )
+        }
+        const active = tab.paths.test(pathname)
+        return (
+          <Link key={tab.to} to={tab.to} className={active ? 'tab active' : 'tab'} aria-current={active ? 'page' : undefined}>
+            {content}
+          </Link>
+        )
+      })}
     </nav>
   )
 }

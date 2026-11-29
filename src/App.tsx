@@ -29,9 +29,9 @@ const TITLES: [RegExp, string][] = [
   [/^\/deal\/[^/]+\/checkin/, 'Show at the bar'],
   [/^\/deal\//, 'Deal'],
   [/^\/login/, 'Log in'],
-  [/^\/societies/, 'Societies'],
+  [/^\/societies/, 'Societies · Social'],
   [/^\/crawl\/shared\//, 'Shared pub crawl'],
-  [/^\/crawl/, 'Pub crawl'],
+  [/^\/crawl/, 'Pub crawl · Social'],
   [/^\/venue/, 'Venue'],
   [/^\/admin/, 'Admin'],
   [/^\/me/, 'Me'],
@@ -74,6 +74,8 @@ function Shell() {
             <Route path="/deal/:id/checkin" element={<Checkin />} />
             <Route path="/login" element={<Login />} />
             <Route path="/societies" element={<Societies />} />
+            {/* Social is Societies and Pub crawl as two tabs; it opens on Societies. */}
+            <Route path="/social" element={<Navigate to="/societies" replace />} />
             {/* Old addresses, kept so existing links still land somewhere useful. */}
             <Route path="/friends" element={<Navigate to="/societies" replace />} />
             <Route path="/saved" element={<Navigate to="/" replace />} />

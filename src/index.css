@@ -421,7 +421,8 @@ textarea {
   padding: 3px;
 }
 
-.segmented button {
+.segmented button,
+.segmented a {
   min-height: 38px;
   min-width: 64px;
   padding: 0 14px;
@@ -433,11 +434,21 @@ textarea {
   color: var(--muted);
 }
 
-.segmented button:hover:not([aria-pressed='true']) {
+/* Links (switching between pages) look like the buttons; the current page shows as pressed. */
+.segmented a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.segmented button:hover:not([aria-pressed='true']),
+.segmented a:hover:not([aria-current='page']) {
   color: var(--text);
 }
 
-.segmented button[aria-pressed='true'] {
+.segmented button[aria-pressed='true'],
+.segmented a[aria-current='page'] {
   background: var(--surface-2);
   color: var(--text);
 }

@@ -46,6 +46,7 @@ import { CONFIG_ERROR, SUPABASE_ANON_KEY, SUPABASE_URL, USE_MOCKS } from './conf
 import { addDays, localDate, nightOf } from './format'
 import { mockApi } from './mocks'
 import { getAgeAnswer, getCachedDeals, markViewed, setCachedDeals } from './storage'
+import { CITY_LIST } from './cities'
 
 export interface Api {
   dealsTonight(city: CitySlug): Promise<DealRow[]>
@@ -564,7 +565,7 @@ export function peekDeal(id: string): DealRow | undefined {
 }
 
 function findCached(id: string): DealRow | undefined {
-  const keys = ['tonight:newcastle', 'tonight:durham']
+  const keys = CITY_LIST.map((c) => `tonight:${c.slug}`)
   for (const key of keys) {
     const hit = getCachedDeals(key)?.deals.find((d) => d.id === id)
     if (hit) return hit

@@ -28,10 +28,26 @@ export const CITIES: Record<CitySlug, CityConfig> = {
     live: false,
     areas: ['Market Place', 'Viaduct', 'Elvet', 'Claypath'],
   },
+  brighton: {
+    slug: 'brighton',
+    name: 'Brighton',
+    center: [50.8225, -0.1372],
+    zoom: 14,
+    live: false,
+    areas: ['The Lanes', 'North Laine', 'Seafront', 'Kemptown', 'London Road'],
+  },
+  liverpool: {
+    slug: 'liverpool',
+    name: 'Liverpool',
+    center: [53.4048, -2.9806],
+    zoom: 14,
+    live: false,
+    areas: ['City Centre', 'Ropewalks', 'Baltic Triangle', 'Georgian Quarter', 'Smithdown Road'],
+  },
 }
 
 export const CITY_LIST = Object.values(CITIES)
 
 export function isCity(value: unknown): value is CitySlug {
-  return value === 'newcastle' || value === 'durham'
+  return typeof value === 'string' && Object.hasOwn(CITIES, value)
 }

@@ -44,7 +44,7 @@ Two browser tabs on the same address share one login. To try student and staff s
 
 `/saved` and `/about` were removed; old links to them go to Tonight, and `/friends` goes to `/societies`. The footer has the drinkaware link and a venue log-in link.
 
-The city dropdown is in the header. Only Newcastle is live in the front end; choosing Durham shows "Durham is next".
+The city dropdown is in the header. Only Newcastle is live in the front end; choosing Durham, Brighton or Liverpool shows a "coming soon" message.
 
 ## How the front end maps the backend
 

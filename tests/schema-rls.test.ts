@@ -24,7 +24,7 @@ test('every public table has row level security enabled', async () => {
   assert.deepEqual(rows, []);
 });
 
-test('seed loads two cities, six demo venues, twelve live deals and one featured slot', async () => {
+test('seed loads four cities, six demo venues, twelve live deals and one featured slot', async () => {
   const { rows } = await db.query<Record<string, number>>(
     `select (select count(*) from public.cities)::int as cities,
             (select count(*) from public.venues where is_demo)::int as demo_venues,
@@ -32,7 +32,7 @@ test('seed loads two cities, six demo venues, twelve live deals and one featured
             (select count(*) from public.deals where status = 'live')::int as live_deals,
             (select count(*) from public.featured_slots)::int as featured`,
   );
-  assert.deepEqual(rows[0], { cities: 2, demo_venues: 6, areas: 4, live_deals: 12, featured: 1 });
+  assert.deepEqual(rows[0], { cities: 4, demo_venues: 6, areas: 4, live_deals: 12, featured: 1 });
 });
 
 test('seed covers every night of the week', async () => {

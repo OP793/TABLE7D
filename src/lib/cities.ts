@@ -33,7 +33,7 @@ export const CITIES: Record<CitySlug, CityConfig> = {
     name: 'Brighton',
     center: [50.8225, -0.1372],
     zoom: 14,
-    live: false,
+    live: true,
     areas: ['The Lanes', 'North Laine', 'Seafront', 'Kemptown', 'London Road'],
   },
   liverpool: {
@@ -41,7 +41,7 @@ export const CITIES: Record<CitySlug, CityConfig> = {
     name: 'Liverpool',
     center: [53.4048, -2.9806],
     zoom: 14,
-    live: false,
+    live: true,
     areas: ['City Centre', 'Ropewalks', 'Baltic Triangle', 'Georgian Quarter', 'Smithdown Road'],
   },
 }

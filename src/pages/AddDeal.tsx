@@ -123,6 +123,9 @@ export default function AddDeal() {
   }
 
   if (phase === 'done' && result) {
+    // Admins skip the queue: complete, unflagged deals go live straight away.
+    const live = result.approved ?? 0
+    const waiting = result.drafts.length - live
     return (
       <div className="page page--narrow add">
         <div className="sent" role="status">
@@ -132,13 +135,32 @@ export default function AddDeal() {
             </svg>
           </span>
           <div>
-            <h1 className="sent__title">Sent for review</h1>
-            <p>Thanks. A person checks every deal before it goes live.</p>
+            {live === 0 ? (
+              <>
+                <h1 className="sent__title">Sent for review</h1>
+                <p>Thanks. A person checks every deal before it goes live.</p>
+              </>
+            ) : waiting === 0 ? (
+              <>
+                <h1 className="sent__title">Live now</h1>
+                <p>You're an admin, so {live === 1 ? 'it' : 'they'} skipped the review queue.</p>
+              </>
+            ) : (
+              <>
+                <h1 className="sent__title">
+                  {live} live, {waiting} waiting for review
+                </h1>
+                <p>
+                  You're an admin, so complete deals went live straight away. The rest need a time, a venue pin or a look
+                  at their flags. <Link to="/admin">Finish them in the review queue</Link>.
+                </p>
+              </>
+            )}
           </div>
         </div>
         <p className="add__match">
           {result.new_venue
-            ? `${result.new_venue.name}${result.new_venue.area ? `, ${result.new_venue.area}` : ''} goes on the map when your deal is approved.`
+            ? `${result.new_venue.name}${result.new_venue.area ? `, ${result.new_venue.area}` : ''} ${live > 0 ? 'is on the map now.' : 'goes on the map when your deal is approved.'}`
             : result.venue_match
               ? `Matched to ${result.venue_match.name}${result.venue_match.area ? `, ${result.venue_match.area}` : ''}.`
               : "We couldn't match a venue yet. Our team will check."}

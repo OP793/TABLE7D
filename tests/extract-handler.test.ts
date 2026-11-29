@@ -46,6 +46,7 @@ function fake(overrides: Partial<Backend> = {}) {
     inserted: [] as any[],
     requests: [] as ModelRequest[],
     venueRequests: [] as any[],
+    approvals: [] as { userId: string; dealIds: string[] }[],
   };
   const backend: Backend = {
     userIdForToken: async (token) => (token === 'good-token' ? USER : null),
@@ -68,6 +69,10 @@ function fake(overrides: Partial<Backend> = {}) {
     insertDrafts: async (rows) => {
       calls.inserted.push(...rows);
       return rows.map((row, i) => ({ id: `deal-${i}`, ...row }));
+    },
+    approveAdminDrafts: async (userId, dealIds) => {
+      calls.approvals.push({ userId, dealIds });
+      return [];
     },
     finishJob: async (id, status, raw) => {
       calls.finished.push({ id, status, raw });
@@ -292,4 +297,35 @@ test('new venue: no request is saved when nothing could be read', async () => {
   assert.equal(body.drafts.length, 0);
   assert.equal(body.new_venue, null);
   assert.equal(calls.venueRequests.length, 0);
+});
+
+test("an admin's drafts go live straight away; the rest of the response is unchanged", async () => {
+  const { backend, calls } = fake({
+    approveAdminDrafts: async (userId, dealIds) => {
+      calls.approvals.push({ userId, dealIds });
+      return dealIds.slice(0, 1);
+    },
+  });
+  const res = await handleRequest(post(poster), backend, config);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.deepEqual(calls.approvals, [{ userId: USER, dealIds: body.drafts.map((d: any) => d.id) }]);
+  assert.equal(body.approved, 1);
+  assert.equal(body.drafts[0].status, 'live');
+  assert.ok(body.drafts.slice(1).every((d: any) => d.status === 'draft'));
+  assert.deepEqual(calls.finished.at(-1)?.raw.approved_ids, [body.drafts[0].id]);
+});
+
+test('if approving fails, the drafts still save and wait in the queue', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { backend } = fake({
+    approveAdminDrafts: async () => {
+      throw new Error('db down');
+    },
+  });
+  const res = await handleRequest(post(poster), backend, config);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.approved, 0);
+  assert.ok(body.drafts.every((d: any) => d.status === 'draft'));
 });

@@ -73,6 +73,7 @@ export interface ExtractResponse {
   new_venue?: { name: string; area: string | null } | null
   drafts?: ExtractDealResult['drafts']
   warnings?: string[]
+  approved?: number
 }
 
 export function toExtractResult(raw: ExtractResponse | null | undefined): ExtractDealResult {
@@ -82,6 +83,7 @@ export function toExtractResult(raw: ExtractResponse | null | undefined): Extrac
     new_venue: raw?.new_venue ?? null,
     drafts: raw?.drafts ?? [],
     warnings: raw?.warnings ?? [],
+    approved: raw?.approved ?? 0,
   }
 }
 

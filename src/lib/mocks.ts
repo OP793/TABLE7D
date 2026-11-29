@@ -599,7 +599,9 @@ export const mockApi: Api = {
           title: '2 cocktails for £10', description: 'Read from your poster (mock).', category: 'drinks', price_pence: 1000,
           items: ['Cocktail'], days_of_week: [6], start_time: '20:00', end_time: '23:00', compliance_flags: [], confidence: 0.74,
         }
+    const draftId = id('draft')
     const result: ExtractDealResult = {
+      approved: 0,
       venue_match: venue ? { id: venue.id, name: venue.name, area: venue.area } : null,
       new_venue: request ? { name: request.name, area: request.area ?? null } : null,
       drafts: [draft],
@@ -607,7 +609,7 @@ export const mockApi: Api = {
     update((store) => {
       store.drafts.unshift({
         ...draft,
-        id: id('draft'),
+        id: draftId,
         venue_id: venue?.id ?? null,
         venue_request: request,
         request_city: input.city_id as CitySlug,
@@ -617,6 +619,15 @@ export const mockApi: Api = {
         created_at: new Date().toISOString(),
       })
     })
+    // Admins skip the queue when nothing is missing or flagged, like the real backend.
+    if (requireAuth().role === 'admin' && draft.compliance_flags.length === 0) {
+      try {
+        await mockApi.approveDeal(draftId, false)
+        result.approved = 1
+      } catch {
+        // Missing a time, a day or a venue: it waits in the queue.
+      }
+    }
     return result
   },
 

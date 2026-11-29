@@ -145,6 +145,8 @@ export interface ExtractDealResult {
   drafts: DealDraft[]
   /** Plain-English notes from extract-deal, e.g. "Offer 2 has no start time". */
   warnings?: string[]
+  /** How many drafts went live straight away: admins skip the queue when nothing is missing or flagged. */
+  approved?: number
 }
 
 /** A row in deals with status = 'draft' (admins only). */

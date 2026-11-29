@@ -40,6 +40,11 @@ export interface Backend {
    */
   requestVenue(cityId: string, venue: NewVenueInput, userId: string): Promise<string>;
   insertDrafts(rows: DealRow[]): Promise<Record<string, unknown>[]>;
+  /**
+   * Admins skip the queue: approves the caller's complete, unflagged drafts if the caller is an
+   * admin (approve_admin_drafts), and returns the ids that went live. Does nothing for others.
+   */
+  approveAdminDrafts(userId: string, dealIds: string[]): Promise<string[]>;
   finishJob(jobId: string, status: 'succeeded' | 'failed', raw: unknown): Promise<void>;
   /** Calls the model. API failures come back as HttpError. */
   callModel(request: ModelRequest): Promise<ModelMessage>;
@@ -162,8 +167,21 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     }),
   );
   const inserted = rows.length > 0 ? await backend.insertDrafts(rows) : [];
+  // 8. An admin's deals go live straight away (the same checks as approving by hand). Flagged or
+  // incomplete ones still wait in the queue. A failure here leaves them all in the queue.
+  const approved = new Set(
+    inserted.length > 0
+      ? await backend
+          .approveAdminDrafts(userId, inserted.map((row) => String(row.id)))
+          .catch((e) => {
+            console.error('could not approve admin drafts:', e);
+            return [] as string[];
+          })
+      : [],
+  );
   const drafts = inserted.map((row, i) => ({
     ...row,
+    ...(approved.has(String(row.id)) ? { status: 'live' } : {}),
     confidence: extraction.deals[i]?.confidence ?? null,
     conditions: extraction.deals[i]?.conditions ?? null,
   }));
@@ -177,6 +195,7 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     venue_match: venueMatch,
     venue_request_id: venueRequestId,
     draft_ids: inserted.map((row) => row.id),
+    approved_ids: [...approved],
   });
 
   return {
@@ -185,6 +204,8 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     venue_match: venueMatch,
     new_venue: venueRequestId && requested ? { name: requested.name, area: requested.area } : null,
     drafts,
+    /** How many of the drafts went live straight away because an admin added them. */
+    approved: approved.size,
     notes: extraction.notes,
     warnings,
   };

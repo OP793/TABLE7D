@@ -72,6 +72,12 @@ const backend: Backend = {
     return data ?? [];
   },
 
+  async approveAdminDrafts(userId, dealIds) {
+    const { data, error } = await supabase.rpc('approve_admin_drafts', { p_user: userId, p_deal_ids: dealIds });
+    if (error) throw error;
+    return (data as string[] | null) ?? [];
+  },
+
   async finishJob(jobId, status, raw) {
     const { error } = await supabase.from('extraction_jobs').update({ status, raw_response: raw }).eq('id', jobId);
     if (error) console.error('could not update extraction job', jobId, error);

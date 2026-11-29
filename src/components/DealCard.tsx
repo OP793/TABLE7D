@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { logView } from '../lib/api'
 import { hasCoords } from '../lib/deals'
+import { offerTitles } from '../lib/offers'
 import { CATEGORY_LABELS, confirmedAgo, distanceKm, formatDistance, formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
 
 interface Props {
-  deal: DealRow
+  /** One deal, or several at the same venue and time, cheapest first (see groupOffers). */
+  offers: DealRow[]
   userPos?: [number, number] | null
   /** Called with the venue id while the card is hovered or focused (null when it leaves). */
   onHover?: (venueId: string | null) => void
@@ -30,7 +32,9 @@ function PinIcon() {
   )
 }
 
-export function DealCard({ deal, userPos, onHover }: Props) {
+export function DealCard({ offers, userPos, onHover }: Props) {
+  const deal = offers[0]
+  const ids = offers.map((d) => d.id).join(',')
   const ref = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
@@ -39,7 +43,7 @@ export function DealCard({ deal, userPos, onHover }: Props) {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          logView(deal.id)
+          for (const id of ids.split(',')) logView(id)
           observer.disconnect()
         }
       },
@@ -47,12 +51,18 @@ export function DealCard({ deal, userPos, onHover }: Props) {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [deal.id])
+  }, [ids])
 
+  const many = offers.length > 1
+  const { heading, titles } = offerTitles(offers)
+  // Cheapest first, so the tile shows the lowest price ("from" when the others cost more).
   const price = formatPrice(deal.price_pence)
+  const from = many && price && offers.some((d) => d.price_pence !== deal.price_pence)
   const category = CATEGORY_LABELS[deal.category]
-  const stale = deal.days_since_confirmed >= 14
-  const classes = ['deal-card', deal.featured && 'deal-card--featured', deal.live_now && 'deal-card--live']
+  const featured = offers.some((d) => d.featured)
+  const confirmedDays = Math.min(...offers.map((d) => d.days_since_confirmed))
+  const stale = confirmedDays >= 14
+  const classes = ['deal-card', featured && 'deal-card--featured', deal.live_now && 'deal-card--live']
     .filter(Boolean)
     .join(' ')
 
@@ -67,18 +77,26 @@ export function DealCard({ deal, userPos, onHover }: Props) {
       onBlur={onHover && (() => onHover(null))}
     >
       <div className={`deal-card__tile deal-card__tile--${deal.category}`}>
+        {from && <span className="deal-card__category">from</span>}
         <span className={price ? 'deal-card__price' : 'deal-card__price deal-card__price--none'}>{price || category}</span>
-        {price && <span className="deal-card__category">{category}</span>}
+        {price && <span className="deal-card__category">{many ? `${offers.length} deals` : category}</span>}
       </div>
 
       <div className="deal-card__body">
-        {(deal.live_now || deal.featured) && (
+        {(deal.live_now || featured) && (
           <div className="deal-card__badges">
             {deal.live_now && <span className="badge badge--live">Live now</span>}
-            {deal.featured && <span className="badge badge--featured">Featured</span>}
+            {featured && <span className="badge badge--featured">Featured</span>}
           </div>
         )}
-        <h3 className="deal-card__title">{deal.title}</h3>
+        <h3 className="deal-card__title">{heading}</h3>
+        {many && (
+          <ul className="deal-card__offers">
+            {offers.map((d, i) => (
+              <li key={d.id}>{titles[i]}</li>
+            ))}
+          </ul>
+        )}
         <p className="deal-card__venue">{deal.venue_name}</p>
         <div className="deal-card__meta">
           <span>
@@ -92,7 +110,7 @@ export function DealCard({ deal, userPos, onHover }: Props) {
           )}
         </div>
         <p className={stale ? 'deal-card__confirmed deal-card__confirmed--stale' : 'deal-card__confirmed'}>
-          {confirmedAgo(deal.days_since_confirmed)}
+          {confirmedAgo(confirmedDays)}
         </p>
       </div>
 

@@ -7,6 +7,7 @@ import { getDealsForNight, type DealsResult } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { sortDeals } from '../lib/deals'
+import { groupOffers } from '../lib/offers'
 import { addDays, formatPrice, formatTime, localDate, minutesOf, nightOf, parseLocalDate } from '../lib/format'
 import { useAsync } from '../lib/hooks'
 import type { DealRow } from '../types/api'
@@ -107,7 +108,7 @@ export default function Week() {
                   ) : (
                     <>
                       <span className="day-tile__count">
-                        {deals.length} {deals.length === 1 ? 'deal' : 'deals'}
+                        {groupOffers(deals).length} {groupOffers(deals).length === 1 ? 'deal' : 'deals'}
                       </span>
                       <span className="day-tile__from">{fromLabel(deals)}</span>
                     </>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { LazyDealsMap } from '../components/LazyDealsMap'
 import { Empty, ErrorState, Loading } from '../components/States'
-import { confirmDeal, errorMessage, logView } from '../lib/api'
+import { confirmDeal, errorMessage, knownDeals, logView } from '../lib/api'
 import {
   CATEGORY_LABELS,
   confirmedAgo,
@@ -14,6 +14,7 @@ import {
 } from '../lib/format'
 import { getConfirmAnswer, setConfirmAnswer } from '../lib/storage'
 import { hasCoords } from '../lib/deals'
+import { offersWith, offerTitles } from '../lib/offers'
 import { useDeal } from '../lib/useDeal'
 
 function BackButton() {
@@ -59,6 +60,9 @@ export default function Deal() {
   }
 
   const price = formatPrice(deal.price_pence)
+  // Other deals at this venue at the same time are shown as one set; this page is for one of them.
+  const offers = offersWith(deal, knownDeals())
+  const { heading, titles } = offerTitles(offers)
 
   async function onConfirm(stillOn: boolean) {
     if (!deal) return
@@ -95,7 +99,23 @@ export default function Deal() {
           <p className="deal__venue">
             {deal.venue_name} <span>· {deal.area}</span>
           </p>
-          <h1 className="deal__title">{deal.title}</h1>
+          <h1 className="deal__title">{heading}</h1>
+          {offers.length > 1 && (
+            <nav className="deal__offers" aria-label="Deals at the same time">
+              {offers.map((d, i) => (
+                <Link
+                  key={d.id}
+                  to={`/deal/${d.id}`}
+                  replace
+                  className="deal__offer"
+                  aria-current={d.id === deal.id ? 'true' : undefined}
+                >
+                  <span>{titles[i]}</span>
+                  {d.price_pence !== null && <strong>{formatPrice(d.price_pence)}</strong>}
+                </Link>
+              ))}
+            </nav>
+          )}
         </header>
 
         <aside className="deal__aside">

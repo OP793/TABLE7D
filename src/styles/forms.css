@@ -214,6 +214,10 @@
   background: var(--surface-2);
 }
 
+.review__venue--new {
+  border: 1px solid var(--border);
+}
+
 .review__venue-row {
   display: flex;
   gap: 8px;

@@ -105,7 +105,7 @@ interface MockDb {
   checkins: MockCheckin[]
   events: MockEvent[]
   confirmedAt: Record<string, string>
-  drafts: DraftDealRow[]
+  drafts: (DraftDealRow & { request_city?: CitySlug })[]
   approved: MockDeal[]
   venues: Venue[]
 }
@@ -120,14 +120,14 @@ function seedDrafts(): DraftDealRow[] {
   const now = Date.now()
   return [
     {
-      id: 'draft-1', venue_id: 'v-cellar', status: 'draft', poster_path: 'mock/poster-1.jpg', source_text: null,
+      id: 'draft-1', venue_id: 'v-cellar', venue_request: null, status: 'draft', poster_path: 'mock/poster-1.jpg', source_text: null,
       created_at: new Date(now - 40 * 60_000).toISOString(),
       title: 'Unlimited drinks wristband £15', description: 'Wristband gets you unlimited house drinks all night.',
       category: 'drinks', price_pence: 1500, items: ['House drinks'], days_of_week: [5], start_time: '22:00', end_time: '03:00',
       compliance_flags: ['Unlimited drinks for a fixed price may be an irresponsible promotion.'], confidence: 0.82,
     },
     {
-      id: 'draft-2', venue_id: 'v-copper', status: 'draft', poster_path: null,
+      id: 'draft-2', venue_id: 'v-copper', venue_request: null, status: 'draft', poster_path: null,
       source_text: 'Thursdays 5–9pm: two burgers for the price of one at The Copper Kettle!',
       created_at: new Date(now - 15 * 60_000).toISOString(),
       title: 'Two burgers for the price of one', description: null,
@@ -557,18 +557,6 @@ export const mockApi: Api = {
     return row
   },
 
-  async addVenue(venue) {
-    await network()
-    requireAuth()
-    const name = venue.name.trim().replace(/\s+/g, ' ')
-    if (name.length < 2 || name.length > 120) throw new Error('The venue name must be 2 to 120 characters.')
-    const existing = allVenues().find((v) => v.city === venue.city && v.name.toLowerCase() === name.toLowerCase())
-    if (existing) return existing
-    const row: Venue = { id: id('v'), ...venue, name }
-    update((db) => void db.venues.push(row))
-    return row
-  },
-
   async myVenues() {
     await network()
     const auth = currentAuth()
@@ -590,10 +578,12 @@ export const mockApi: Api = {
     requireAuth()
     const db = loadDb()
     const text = input.post_text?.trim() ?? ''
-    const venue =
-      venueById(input.venue_id, db) ??
-      allVenues(db).find((v) => text.toLowerCase().includes(v.name.toLowerCase())) ??
-      null
+    const request = input.new_venue ?? null
+    const venue = request
+      ? null
+      : (venueById(input.venue_id, db) ??
+        allVenues(db).find((v) => text.toLowerCase().includes(v.name.toLowerCase())) ??
+        null)
     const draft: DealDraft = text
       ? draftFromText(text)
       : {
@@ -602,6 +592,7 @@ export const mockApi: Api = {
         }
     const result: ExtractDealResult = {
       venue_match: venue ? { id: venue.id, name: venue.name, area: venue.area } : null,
+      new_venue: request ? { name: request.name, area: request.area ?? null } : null,
       drafts: [draft],
     }
     update((store) => {
@@ -609,6 +600,8 @@ export const mockApi: Api = {
         ...draft,
         id: id('draft'),
         venue_id: venue?.id ?? null,
+        venue_request: request,
+        request_city: input.city_id as CitySlug,
         status: 'draft',
         poster_path: input.image_path ?? null,
         source_text: text || null,
@@ -637,6 +630,15 @@ export const mockApi: Api = {
       const draft = db.drafts.find((d) => d.id === dealId)
       if (!draft) throw new Error('That draft has already been handled.')
       if (draft.compliance_flags.length > 0 && !override) throw new Error('This draft has flags. Use "Approve anyway" to override.')
+      if (!draft.venue_id && draft.venue_request && draft.request_city) {
+        // Approving creates the student's new venue (or reuses one with the same name).
+        const req = draft.venue_request
+        const city = draft.request_city
+        const same = allVenues(db).find((v) => v.city === city && v.name.toLowerCase() === req.name.toLowerCase())
+        const venue = same ?? { id: id('v'), name: req.name, area: req.area ?? '', lat: req.lat, lng: req.lng, city }
+        if (!same) db.venues.push(venue)
+        for (const d of db.drafts) if (d.venue_request === req || d.id === draft.id) d.venue_id = venue.id
+      }
       if (!draft.venue_id) throw new Error('This draft has no venue yet. Add the venue first.')
       db.approved.push({
         id: `d-${draft.id}`,

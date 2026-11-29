@@ -34,7 +34,7 @@ Everyone can use the app. Browsing needs no account; everything interactive work
 | Log a view or save | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Confirm 18+ | | ✓ | | | |
 | Upload a poster and run extract-deal, submit a draft deal | | ✓ | ✓ | ✓ | ✓ |
-| Add a venue (`add_venue`, 10 a day) | | ✓ | ✓ | ✓ | ✓ (no limit) |
+| Suggest a new venue with a deal (`new_venue`; created when the deal is approved) | | ✓ | ✓ | ✓ | ✓ |
 | Register a society, edit its page, post its events | | ✓ (own society) | ✓ | ✓ | ✓ |
 | "Still on?" votes, start a check-in, plan a pub crawl | | | ✓ | ✓ | ✓ |
 | Redeem codes, venue stats, live check-in feed | | | | own venue | all venues |
@@ -192,7 +192,7 @@ Nights are 06:00 to 06:00 local. At most 366 nights per call.
    const path = `${user!.id}/${Date.now()}.jpg`
    const { error } = await supabase.storage.from('posters').upload(path, jpegBlob, { contentType: 'image/jpeg' })
    ```
-3. **Call the edge function** (signed in, anonymous is fine). Send `image_path`, `post_text` or both. `venue_id` is optional and skips venue matching.
+3. **Call the edge function** (signed in, anonymous is fine). Send `image_path`, `post_text` or both. `venue_id` is optional and skips venue matching. For a venue we don't have yet, send `new_venue: { name, area?, lat, lng }` instead (not both).
    ```ts
    const { data, error } = await supabase.functions.invoke('extract-deal', {
      body: { city_id: 'newcastle', image_path: path, post_text: caption, venue_id: knownVenueId },
@@ -239,7 +239,7 @@ Response 200 (takes roughly 5 to 30 seconds; show a spinner):
 
 - Drafts are never public. An admin approves them (below).
 - `venue_match: null` means no venue in the city matched the name on the poster. An admin creates the venue (or picks one) and sets `venue_id` on the drafts. `warnings` says so in plain English.
-- Students can add a missing venue first with `add_venue(p_city, p_name, p_area, p_lat, p_lng)` and pass its id as `venue_id`. It returns `{ id, name, area, lat, lng, city_id }`. If the city already has a venue with that name (ignoring case and spacing), it returns that one instead. The pin must be within 25 km of the city centre. Each person can add 10 a day (admins have no limit); who added a venue is kept in `private.venue_additions`, which the API can't read.
+- **New venues.** With `new_venue`, nothing is guessed from the poster: the drafts get `venue_id: null` and a `venue_request_id`, and the response has `new_venue: { name, area }`. The pin must be within 25 km of the city centre (400 otherwise). The request is in `venue_requests`, which only admins can read, and nothing is public yet. When an admin approves one of the drafts, `approve_deal` creates the venue (or uses an existing one in that city with the same name, ignoring case and spacing) and links every draft from that submission to it, in the same step. If the deals are rejected, no venue is made. The review queue can read it with `select('*, venue_request:venue_requests(name, area, lat, lng)')`.
 - Limits: 20 calls per user per hour (429 with a `Retry-After` header in seconds). There is also an overall cap to protect the AI budget.
 - Errors: 400 bad body, 401 not signed in, 403 `image_path` not in your own folder, 404 unknown city or poster not uploaded, 413 over 5 MB, 415 not JPEG/PNG/WebP, 422 the model couldn't or wouldn't read it, 502/503/504 AI service trouble (try again).
 

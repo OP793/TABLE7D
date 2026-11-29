@@ -94,10 +94,29 @@ function ReviewCard({
       <div className="review__body">
       <DraftView draft={draft} venueName={venueName} />
 
+      {!draft.venue_id && draft.venue_request && (
+        <div className="review__venue review__venue--new">
+          <p className="field__label">New venue from the student</p>
+          <p>
+            <strong>{draft.venue_request.name}</strong>
+            {draft.venue_request.area ? `, ${draft.venue_request.area}` : ''}
+            {' · '}
+            <a
+              href={`https://www.openstreetmap.org/?mlat=${draft.venue_request.lat}&mlon=${draft.venue_request.lng}#map=18/${draft.venue_request.lat}/${draft.venue_request.lng}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Check the pin
+            </a>
+          </p>
+          <p className="muted">Approving this deal adds the venue to the map. Already have it? Pick it below instead.</p>
+        </div>
+      )}
+
       {!draft.venue_id && (
         <div className="review__venue">
           <label className="field__label" htmlFor={`venue-${draft.id}`}>
-            Which venue is this?
+            {draft.venue_request ? 'Or use an existing venue' : 'Which venue is this?'}
           </label>
           <div className="review__venue-row">
             <select
@@ -119,7 +138,7 @@ function ReviewCard({
               Set venue
             </button>
           </div>
-          <p className="muted">Not listed? Add it under "Add venue" first.</p>
+          {!draft.venue_request && <p className="muted">Not listed? Add it under "Add venue" first.</p>}
         </div>
       )}
 
@@ -214,7 +233,7 @@ function ReviewCard({
   )
 }
 
-function ReviewQueue({ venues }: { venues: Venue[] }) {
+function ReviewQueue({ venues, onVenuesChanged }: { venues: Venue[]; onVenuesChanged: () => void }) {
   const { data, error, loading, reload } = useAsync(() => api.listDrafts(), [])
   const [handled, setHandled] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
@@ -252,12 +271,23 @@ function ReviewQueue({ venues }: { venues: Venue[] }) {
           <ReviewCard
             key={draft.id}
             draft={draft}
-            venueName={draft.venue_id ? (names.get(draft.venue_id) ?? 'Unknown venue') : null}
+            venueName={
+              draft.venue_id
+                ? (names.get(draft.venue_id) ?? 'Unknown venue')
+                : draft.venue_request
+                  ? `${draft.venue_request.name} (new)`
+                  : null
+            }
             venues={venues}
             onChanged={reload}
             onDone={(message) => {
               setHandled((h) => [...h, draft.id])
               setToast(message)
+              // Approving a new venue links its other drafts and adds it to the venue list.
+              if (draft.venue_request) {
+                reload()
+                onVenuesChanged()
+              }
             }}
           />
         ))
@@ -370,7 +400,7 @@ function AdminHome() {
           Add venue
         </button>
       </div>
-      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} /> : <CreateVenue onCreated={venues.reload} />}
+      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} onVenuesChanged={venues.reload} /> : <CreateVenue onCreated={venues.reload} />}
     </div>
   )
 }

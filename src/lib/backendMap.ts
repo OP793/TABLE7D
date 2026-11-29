@@ -70,6 +70,7 @@ export function toStatsRow(row: StatsRow): VenueStatsRow {
 // 3. extract-deal's venue_match is { venue_id, venue_name, similarity }.
 export interface ExtractResponse {
   venue_match?: { venue_id: string; venue_name: string; similarity?: number } | null
+  new_venue?: { name: string; area: string | null } | null
   drafts?: ExtractDealResult['drafts']
   warnings?: string[]
 }
@@ -78,13 +79,18 @@ export function toExtractResult(raw: ExtractResponse | null | undefined): Extrac
   const match = raw?.venue_match ?? null
   return {
     venue_match: match ? { id: match.venue_id, name: match.venue_name } : null,
+    new_venue: raw?.new_venue ?? null,
     drafts: raw?.drafts ?? [],
     warnings: raw?.warnings ?? [],
   }
 }
 
 // 4. Drafts: the poster is `source_image_path`; there is no `source_text` or `confidence`.
-export type DraftRowFromDb = Omit<DraftDealRow, 'poster_path' | 'source_text' | 'confidence' | 'compliance_flags'> & {
+export type DraftRowFromDb = Omit<
+  DraftDealRow,
+  'poster_path' | 'source_text' | 'confidence' | 'compliance_flags' | 'venue_request'
+> & {
+  venue_request?: { name: string; area: string | null; lat: number; lng: number } | null
   source_image_path: string | null
   compliance_flags: string[] | null
   confidence?: number | null
@@ -96,6 +102,9 @@ export function toDraftRow(row: DraftRowFromDb): DraftDealRow {
     ...rest,
     poster_path: source_image_path,
     source_text: null,
+    venue_request: row.venue_request
+      ? { ...row.venue_request, area: row.venue_request.area ?? undefined }
+      : null,
     compliance_flags: row.compliance_flags ?? [],
     confidence: row.confidence ?? null,
   }

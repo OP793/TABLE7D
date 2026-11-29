@@ -115,10 +115,22 @@ export interface ExtractDealInput {
   image_path?: string
   post_text?: string
   venue_id?: string
+  /** A venue we don't have yet. It is created when an admin approves the deal. */
+  new_venue?: NewVenueRequest
+}
+
+/** A student's new venue, sent with their deal. */
+export interface NewVenueRequest {
+  name: string
+  area?: string
+  lat: number
+  lng: number
 }
 
 export interface ExtractDealResult {
   venue_match: { id: string; name: string; area?: string } | null
+  /** Set when the deal came with a new venue, which waits for an admin's approval. */
+  new_venue?: { name: string; area: string | null } | null
   drafts: DealDraft[]
   /** Plain-English notes from extract-deal, e.g. "Offer 2 has no start time". */
   warnings?: string[]
@@ -128,6 +140,8 @@ export interface ExtractDealResult {
 export interface DraftDealRow extends DealDraft {
   id: string
   venue_id: string | null
+  /** The new venue the student asked for, if the draft has no venue yet. */
+  venue_request: NewVenueRequest | null
   status: 'draft'
   poster_path: string | null
   source_text: string | null

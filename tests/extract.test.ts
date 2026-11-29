@@ -34,7 +34,7 @@ const message = (stop_reason: string, content: unknown[]) =>
 
 test('parseInput: image and/or text, image paths only in the caller\'s own folder', () => {
   assert.deepEqual(parseInput({ city_id: 'newcastle', image_path: `${USER}/a.jpg` }, USER), {
-    city_id: 'newcastle', image_path: `${USER}/a.jpg`, post_text: null, venue_id: null,
+    city_id: 'newcastle', image_path: `${USER}/a.jpg`, post_text: null, venue_id: null, new_venue: null,
   });
   assert.equal(parseInput({ city_id: 'newcastle', image_path: `posters/${USER}/a.jpg` }, USER).image_path, `${USER}/a.jpg`);
   assert.equal(parseInput({ city_id: 'newcastle', post_text: '  hi  ' }, USER).post_text, 'hi');

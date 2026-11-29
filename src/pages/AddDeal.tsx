@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { DraftView } from '../components/DraftView'
-import { addVenue, api, errorMessage, submitPoster, submitPostText } from '../lib/api'
+import { api, errorMessage, submitPoster, submitPostText } from '../lib/api'
 import { CITIES } from '../lib/cities'
 import { useAsync } from '../lib/hooks'
 import { downscaleImage, formatBytes } from '../lib/image'
 import { useCity } from '../lib/city'
-import type { ExtractDealResult } from '../types/api'
+import type { ExtractDealInput, ExtractDealResult } from '../types/api'
 
 const LocationPicker = lazy(() =>
   import('../components/LocationPicker').then((m) => ({ default: m.LocationPicker })),
@@ -16,7 +16,7 @@ const LocationPicker = lazy(() =>
 const NEW_VENUE = '__new'
 
 type Mode = 'photo' | 'text'
-type Phase = 'idle' | 'preparing' | 'saving-venue' | 'uploading' | 'reading' | 'done'
+type Phase = 'idle' | 'preparing' | 'uploading' | 'reading' | 'done'
 
 export default function AddDeal() {
   const { city } = useCity()
@@ -72,23 +72,20 @@ export default function AddDeal() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    try {
-      let chosenVenue = venueId
-      if (addingVenue) {
-        if (!newPosition || !newName.trim()) return
-        setPhase('saving-venue')
-        const venue = await addVenue({
-          city,
-          name: newName.trim(),
-          area: newArea.trim(),
-          lat: newPosition[0],
-          lng: newPosition[1],
-        })
-        chosenVenue = venue.id
-        setVenueId(venue.id)
-        venues.reload()
+    // A new venue goes with the deal and is only created when an admin approves it.
+    const base: Omit<ExtractDealInput, 'image_path' | 'post_text'> = { city_id: city }
+    if (addingVenue) {
+      if (!newPosition || !newName.trim()) return
+      base.new_venue = {
+        name: newName.trim(),
+        ...(newArea.trim() ? { area: newArea.trim() } : {}),
+        lat: newPosition[0],
+        lng: newPosition[1],
       }
-      const base = { city_id: city, ...(chosenVenue ? { venue_id: chosenVenue } : {}) }
+    } else if (venueId) {
+      base.venue_id = venueId
+    }
+    try {
       let res: ExtractDealResult
       if (mode === 'photo') {
         if (!image) return
@@ -139,9 +136,11 @@ export default function AddDeal() {
           </div>
         </div>
         <p className="add__match">
-          {result.venue_match
-            ? `Matched to ${result.venue_match.name}${result.venue_match.area ? `, ${result.venue_match.area}` : ''}.`
-            : "We couldn't match a venue yet. Our team will check."}
+          {result.new_venue
+            ? `${result.new_venue.name}${result.new_venue.area ? `, ${result.new_venue.area}` : ''} goes on the map when your deal is approved.`
+            : result.venue_match
+              ? `Matched to ${result.venue_match.name}${result.venue_match.area ? `, ${result.venue_match.area}` : ''}.`
+              : "We couldn't match a venue yet. Our team will check."}
         </p>
         {result.drafts.length === 0 ? (
           <p className="notice">We couldn't read a deal from that. Our team will take a look.</p>
@@ -270,6 +269,7 @@ export default function AddDeal() {
       {addingVenue && (
         <fieldset className="add__venue">
           <legend className="add__subtitle">New venue in {config.name}</legend>
+          <p className="add__size">It's added to the map when your deal is approved.</p>
           <div className="field">
             <label htmlFor="new-venue-name">Name</label>
             <input
@@ -317,9 +317,7 @@ export default function AddDeal() {
       )}
 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={!canSubmit || busy}>
-        {phase === 'saving-venue'
-          ? 'Adding the venue…'
-          : phase === 'uploading'
+        {phase === 'uploading'
           ? 'Uploading…'
           : phase === 'reading'
             ? 'Reading the deal…'

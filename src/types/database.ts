@@ -270,6 +270,7 @@ export type Database = {
           valid_from: string
           valid_until: string | null
           venue_id: string | null
+          venue_request_id: string | null
         }
         Insert: {
           approved_by?: string | null
@@ -295,6 +296,7 @@ export type Database = {
           valid_from?: string
           valid_until?: string | null
           venue_id?: string | null
+          venue_request_id?: string | null
         }
         Update: {
           approved_by?: string | null
@@ -320,6 +322,7 @@ export type Database = {
           valid_from?: string
           valid_until?: string | null
           venue_id?: string | null
+          venue_request_id?: string | null
         }
         Relationships: [
           {
@@ -698,6 +701,42 @@ export type Database = {
           },
         ]
       }
+      venue_requests: {
+        Row: {
+          area: string | null
+          city_id: string
+          created_at: string
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+          requested_by: string | null
+          venue_id: string | null
+        }
+        Insert: {
+          area?: string | null
+          city_id: string
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name: string
+          requested_by?: string | null
+          venue_id?: string | null
+        }
+        Update: {
+          area?: string | null
+          city_id?: string
+          created_at?: string
+          id?: string
+          lat?: number | null
+          lng?: number | null
+          name?: string
+          requested_by?: string | null
+          venue_id?: string | null
+        }
+        Relationships: []
+      }
       venues: {
         Row: {
           address: string | null
@@ -756,6 +795,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      request_venue: {
+        Args: {
+          p_area?: string
+          p_city: string
+          p_lat?: number
+          p_lng?: number
+          p_name: string
+          p_user: string
+        }
+        Returns: string
+      }
       approve_deal: {
         Args: { p_deal_id: string; p_override?: boolean }
         Returns: {

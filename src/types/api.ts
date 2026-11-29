@@ -1,7 +1,7 @@
 // Front-end view of the backend contract. The backend's generated types are in
 // src/types/database.ts; src/lib/backendMap.ts maps its rows onto these.
 
-export type CitySlug = 'newcastle' | 'durham'
+export type CitySlug = 'newcastle' | 'durham' | 'brighton' | 'liverpool'
 export type DealCategory = 'drinks' | 'food' | 'entry' | 'other'
 export type DealEventType = 'view' | 'save'
 export type Role = 'student' | 'staff' | 'admin'
@@ -115,10 +115,33 @@ export interface ExtractDealInput {
   image_path?: string
   post_text?: string
   venue_id?: string
+  /** A venue we don't have yet. It is created when an admin approves the deal. */
+  new_venue?: NewVenueRequest
+}
+
+/** A student's new venue, sent with their deal. */
+export interface NewVenueRequest {
+  name: string
+  area?: string
+  /** Optional: an admin places the pin if the student didn't. */
+  lat?: number
+  lng?: number
+}
+
+/** A pending new venue on a draft, as admins see it in the review queue. */
+export interface VenueRequest {
+  id: string
+  city_id: string
+  name: string
+  area: string | null
+  lat: number | null
+  lng: number | null
 }
 
 export interface ExtractDealResult {
   venue_match: { id: string; name: string; area?: string } | null
+  /** Set when the deal came with a new venue, which waits for an admin's approval. */
+  new_venue?: { name: string; area: string | null } | null
   drafts: DealDraft[]
   /** Plain-English notes from extract-deal, e.g. "Offer 2 has no start time". */
   warnings?: string[]
@@ -128,6 +151,8 @@ export interface ExtractDealResult {
 export interface DraftDealRow extends DealDraft {
   id: string
   venue_id: string | null
+  /** The new venue the student asked for, if the draft has no venue yet. */
+  venue_request: VenueRequest | null
   status: 'draft'
   poster_path: string | null
   source_text: string | null

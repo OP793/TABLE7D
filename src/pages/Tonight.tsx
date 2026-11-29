@@ -73,6 +73,9 @@ export default function Tonight() {
         <Link to="/week" className="btn btn--primary">
           See what's on this week
         </Link>
+        <Link to="/add" className="btn">
+          Know a deal? Add it
+        </Link>
       </Empty>
     )
   else

@@ -6,9 +6,9 @@ import { Navigate } from 'react-router'
 import { NoAccess } from '../components/StaffSignIn'
 import { Empty, ErrorState, Loading } from '../components/States'
 import { api, errorMessage } from '../lib/api'
-import { CITIES } from '../lib/cities'
+import { CITIES, isCity } from '../lib/cities'
 import { useAsync, useAuth } from '../lib/hooks'
-import type { CitySlug, DraftDealRow, Venue } from '../types/api'
+import type { CitySlug, DraftDealRow, Venue, VenueRequest } from '../types/api'
 
 const REJECT_REASONS = ['Not a real deal', 'Duplicate', 'Irresponsible promotion', 'Wrong venue', 'Expired']
 
@@ -24,6 +24,84 @@ function PosterImage({ path }: { path: string }) {
 }
 
 type Action = 'idle' | 'confirm-override' | 'reject'
+
+/** A draft's new venue: check the name, place the pin, then approving the deal adds it. */
+function NewVenueEditor({ request, onSaved }: { request: VenueRequest; onSaved: () => void }) {
+  const [name, setName] = useState(request.name)
+  const [area, setArea] = useState(request.area ?? '')
+  const [pin, setPin] = useState<[number, number] | null>(
+    request.lat !== null && request.lng !== null ? [request.lat, request.lng] : null,
+  )
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const saved =
+    name.trim() === request.name &&
+    (area.trim() || null) === (request.area ?? null) &&
+    pin?.[0] === (request.lat ?? undefined) &&
+    pin?.[1] === (request.lng ?? undefined)
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.updateVenueRequest(request.id, {
+        name: name.trim(),
+        area: area.trim() || null,
+        lat: pin?.[0] ?? null,
+        lng: pin?.[1] ?? null,
+      })
+      onSaved()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const config = CITIES[isCity(request.city_id) ? request.city_id : 'newcastle']
+  return (
+    <div className="review__venue review__venue--new">
+      <p className="field__label">New venue: approving this deal adds it to the map</p>
+      <div className="field">
+        <label htmlFor={`req-name-${request.id}`}>Name</label>
+        <input id={`req-name-${request.id}`} className="input" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} disabled={busy} />
+      </div>
+      <div className="field">
+        <label htmlFor={`req-area-${request.id}`}>Area</label>
+        <input
+          id={`req-area-${request.id}`}
+          className="input"
+          list={`req-areas-${request.id}`}
+          maxLength={60}
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          disabled={busy}
+        />
+        <datalist id={`req-areas-${request.id}`}>
+          {config.areas.map((a) => (
+            <option key={a} value={a} />
+          ))}
+        </datalist>
+      </div>
+      <div className="field">
+        <span className="field__label">{pin ? 'Pin (tap the map to move it)' : 'Where is it? Tap the map'}</span>
+        <LocationPicker center={pin ?? config.center} zoom={pin ? 17 : config.zoom} value={pin} onChange={setPin} />
+      </div>
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
+      {!saved && (
+        <button type="button" className="btn" disabled={busy || name.trim().length < 2} onClick={() => void save()}>
+          {busy ? 'Saving…' : 'Save venue details'}
+        </button>
+      )}
+      {saved && !pin && <p className="muted">Place the pin and save before approving.</p>}
+      <p className="muted">Already have this venue? Pick it below instead.</p>
+    </div>
+  )
+}
 
 function ReviewCard({
   draft,
@@ -94,10 +172,14 @@ function ReviewCard({
       <div className="review__body">
       <DraftView draft={draft} venueName={venueName} />
 
+      {!draft.venue_id && draft.venue_request && (
+        <NewVenueEditor key={draft.venue_request.id} request={draft.venue_request} onSaved={onChanged} />
+      )}
+
       {!draft.venue_id && (
         <div className="review__venue">
           <label className="field__label" htmlFor={`venue-${draft.id}`}>
-            Which venue is this?
+            {draft.venue_request ? 'Or use an existing venue' : 'Which venue is this?'}
           </label>
           <div className="review__venue-row">
             <select
@@ -119,7 +201,7 @@ function ReviewCard({
               Set venue
             </button>
           </div>
-          <p className="muted">Not listed? Add it under "Add venue" first.</p>
+          {!draft.venue_request && <p className="muted">Not listed? Add it under "Add venue" first.</p>}
         </div>
       )}
 
@@ -214,7 +296,7 @@ function ReviewCard({
   )
 }
 
-function ReviewQueue({ venues }: { venues: Venue[] }) {
+function ReviewQueue({ venues, onVenuesChanged }: { venues: Venue[]; onVenuesChanged: () => void }) {
   const { data, error, loading, reload } = useAsync(() => api.listDrafts(), [])
   const [handled, setHandled] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
@@ -252,12 +334,23 @@ function ReviewQueue({ venues }: { venues: Venue[] }) {
           <ReviewCard
             key={draft.id}
             draft={draft}
-            venueName={draft.venue_id ? (names.get(draft.venue_id) ?? 'Unknown venue') : null}
+            venueName={
+              draft.venue_id
+                ? (names.get(draft.venue_id) ?? 'Unknown venue')
+                : draft.venue_request
+                  ? `${draft.venue_request.name} (new)`
+                  : null
+            }
             venues={venues}
             onChanged={reload}
             onDone={(message) => {
               setHandled((h) => [...h, draft.id])
               setToast(message)
+              // Approving a new venue links its other drafts and adds it to the venue list.
+              if (draft.venue_request) {
+                reload()
+                onVenuesChanged()
+              }
             }}
           />
         ))
@@ -370,7 +463,7 @@ function AdminHome() {
           Add venue
         </button>
       </div>
-      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} /> : <CreateVenue onCreated={venues.reload} />}
+      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} onVenuesChanged={venues.reload} /> : <CreateVenue onCreated={venues.reload} />}
     </div>
   )
 }

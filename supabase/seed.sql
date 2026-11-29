@@ -4,7 +4,9 @@
 
 insert into public.cities (id, name, timezone, centre_lat, centre_lng) values
   ('newcastle', 'Newcastle', 'Europe/London', 54.978, -1.618),
-  ('durham',    'Durham',    'Europe/London', 54.776, -1.575)
+  ('durham',    'Durham',    'Europe/London', 54.776, -1.575),
+  ('brighton',  'Brighton',  'Europe/London', 50.8225, -0.1372),
+  ('liverpool', 'Liverpool', 'Europe/London', 53.4048, -2.9806)
 on conflict (id) do update
   set name = excluded.name, timezone = excluded.timezone,
       centre_lat = excluded.centre_lat, centre_lng = excluded.centre_lng;

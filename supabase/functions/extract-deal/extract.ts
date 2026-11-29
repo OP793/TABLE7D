@@ -34,7 +34,12 @@ export type ExtractInput = {
   image_path: string | null;
   post_text: string | null;
   venue_id: string | null;
+  /** A venue we don't have yet: created when an admin approves the deal. */
+  new_venue: NewVenueInput | null;
 };
+
+/** A venue we don't have yet. The pin is optional: an admin places it if the student didn't. */
+export type NewVenueInput = { name: string; area: string | null; lat: number | null; lng: number | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -55,6 +60,34 @@ export function normaliseImagePath(path: string, userId: string): string {
   return p;
 }
 
+function parseNewVenue(value: unknown): NewVenueInput | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpError(400, 'new_venue must be an object: { name, area?, lat?, lng? }');
+  }
+  const v = value as Record<string, unknown>;
+  const name = typeof v.name === 'string' ? v.name.replace(/\s+/g, ' ').trim() : '';
+  if (name.length < 2 || name.length > 120) throw new HttpError(400, 'new_venue.name must be 2 to 120 characters');
+  const area = optionalString(v.area, 'new_venue.area')?.replace(/\s+/g, ' ') ?? null;
+  if (area && area.length > 60) throw new HttpError(400, 'new_venue.area is limited to 60 characters');
+  const lat = v.lat ?? null;
+  const lng = v.lng ?? null;
+  if (lat === null && lng === null) return { name, area, lat: null, lng: null };
+  if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng) ||
+      Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    throw new HttpError(400, 'new_venue map pin: send lat and lng as numbers, or neither');
+  }
+  return { name, area, lat, lng };
+}
+
+/** Kilometres between two points (equirectangular: plenty accurate at city scale). */
+export function distanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const rad = Math.PI / 180;
+  const x = (lng2 - lng1) * rad * Math.cos(((lat1 + lat2) / 2) * rad);
+  const y = (lat2 - lat1) * rad;
+  return 6371 * Math.sqrt(x * x + y * y);
+}
+
 export function parseInput(body: unknown, userId: string): ExtractInput {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     throw new HttpError(400, 'Body must be a JSON object');
@@ -71,11 +104,14 @@ export function parseInput(body: unknown, userId: string): ExtractInput {
     throw new HttpError(400, `post_text is limited to ${MAX_POST_TEXT_CHARS} characters`);
   }
   if (venueId && !UUID.test(venueId)) throw new HttpError(400, 'venue_id must be a uuid');
+  const newVenue = parseNewVenue(b.new_venue);
+  if (venueId && newVenue) throw new HttpError(400, 'Send venue_id or new_venue, not both');
   return {
     city_id: b.city_id,
     image_path: imagePath ? normaliseImagePath(imagePath, userId) : null,
     post_text: postText,
     venue_id: venueId,
+    new_venue: newVenue,
   };
 }
 
@@ -453,6 +489,7 @@ export function sanitiseExtraction(
 
 export type DealRow = {
   venue_id: string | null;
+  venue_request_id: string | null;
   title: string;
   description: string | null;
   category: Category;
@@ -474,13 +511,21 @@ export type DealRow = {
 /** Always a draft, always owned by the caller; nothing from the model can change that. */
 export function toDealRow(
   deal: ExtractedDeal,
-  context: { venueId: string | null; userId: string; imagePath: string | null; jobId: string; nightDate: string },
+  context: {
+    venueId: string | null;
+    venueRequestId?: string | null;
+    userId: string;
+    imagePath: string | null;
+    jobId: string;
+    nightDate: string;
+  },
 ): DealRow {
   const validFrom =
     deal.valid_from ??
     (deal.valid_until && deal.valid_until < context.nightDate ? deal.valid_until : context.nightDate);
   return {
     venue_id: context.venueId,
+    venue_request_id: context.venueId ? null : (context.venueRequestId ?? null),
     title: deal.title,
     description: deal.description,
     category: deal.category,

@@ -34,6 +34,7 @@ Everyone can use the app. Browsing needs no account; everything interactive work
 | Log a view or save | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Confirm 18+ | | ✓ | | | |
 | Upload a poster and run extract-deal, submit a draft deal | | ✓ | ✓ | ✓ | ✓ |
+| Name a new venue with a deal (created when the deal is approved) | | ✓ | ✓ | ✓ | ✓ |
 | Register a society, edit its page, post its events | | ✓ (own society) | ✓ | ✓ | ✓ |
 | "Still on?" votes, start a check-in, plan a pub crawl | | | ✓ | ✓ | ✓ |
 | Redeem codes, venue stats, live check-in feed | | | | own venue | all venues |
@@ -191,7 +192,7 @@ Nights are 06:00 to 06:00 local. At most 366 nights per call.
    const path = `${user!.id}/${Date.now()}.jpg`
    const { error } = await supabase.storage.from('posters').upload(path, jpegBlob, { contentType: 'image/jpeg' })
    ```
-3. **Call the edge function** (signed in, anonymous is fine). Send `image_path`, `post_text` or both. `venue_id` is optional and skips venue matching.
+3. **Call the edge function** (signed in, anonymous is fine). Send `image_path`, `post_text` or both. `venue_id` is optional and skips venue matching. Or send the venue name the student typed as `new_venue: { name, area?, lat?, lng? }` (not both).
    ```ts
    const { data, error } = await supabase.functions.invoke('extract-deal', {
      body: { city_id: 'newcastle', image_path: path, post_text: caption, venue_id: knownVenueId },
@@ -238,6 +239,7 @@ Response 200 (takes roughly 5 to 30 seconds; show a spinner):
 
 - Drafts are never public. An admin approves them (below).
 - `venue_match: null` means no venue in the city matched the name on the poster. An admin creates the venue (or picks one) and sets `venue_id` on the drafts. `warnings` says so in plain English.
+- **New venues.** If the venue isn't one we have, it is requested automatically: either the name the student typed (`new_venue: { name, area?, lat?, lng? }`) or, if they didn't type one, the name read off the poster (street dropped). A typed name that matches one of our venues is used as that venue. Otherwise the drafts get `venue_id: null` and a `venue_request_id`, the response has `new_venue: { name, area }`, and `warnings` says so. A pin, if sent, must be within 25 km of the city centre (400 otherwise). Requests live in `venue_requests` (admins only; created by `request_venue`, service role), and the same name in the same city shares one pending request. Admins can fix `name`, `area`, `lat` and `lng` on a pending request. `approve_deal` then creates the venue (or uses an existing one in that city with the same name) and links every draft waiting on that request, in the same step; it refuses with "put … on the map before approving" while there's no pin. Rejected deals create no venue. The review queue reads it with `select('*, venue_request:venue_requests(id, city_id, name, area, lat, lng)')`.
 - Limits: 20 calls per user per hour (429 with a `Retry-After` header in seconds). There is also an overall cap to protect the AI budget.
 - Errors: 400 bad body, 401 not signed in, 403 `image_path` not in your own folder, 404 unknown city or poster not uploaded, 413 over 5 MB, 415 not JPEG/PNG/WebP, 422 the model couldn't or wouldn't read it, 502/503/504 AI service trouble (try again).
 

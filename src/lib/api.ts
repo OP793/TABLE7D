@@ -46,6 +46,7 @@ import { CONFIG_ERROR, SUPABASE_ANON_KEY, SUPABASE_URL, USE_MOCKS } from './conf
 import { addDays, localDate, nightOf } from './format'
 import { mockApi } from './mocks'
 import { getAgeAnswer, getCachedDeals, markViewed, setCachedDeals } from './storage'
+import { CITY_LIST } from './cities'
 
 export interface Api {
   dealsTonight(city: CitySlug): Promise<DealRow[]>
@@ -69,6 +70,8 @@ export interface Api {
   listDrafts(): Promise<DraftDealRow[]>
   /** Admins: attach a venue to a draft before approving it. */
   setDraftVenue(dealId: string, venueId: string): Promise<void>
+  /** Admins: fix a new venue's name or area, or place its pin, before approving. */
+  updateVenueRequest(id: string, changes: { name: string; area: string | null; lat: number | null; lng: number | null }): Promise<void>
   posterUrl(path: string): Promise<string | null>
   approveDeal(dealId: string, override: boolean): Promise<void>
   rejectDeal(dealId: string, reason: string): Promise<void>
@@ -358,7 +361,7 @@ const liveApi: Api = {
   listDrafts: async () => {
     const { data, error } = await (await sb())
       .from('deals')
-      .select('*')
+      .select('*, venue_request:venue_requests(id, city_id, name, area, lat, lng)')
       .eq('status', 'draft')
       .order('created_at', { ascending: false })
     if (error) fail(error, 'Could not load the review queue.')
@@ -370,6 +373,12 @@ const liveApi: Api = {
     const { data, error } = await (await sb()).from('deals').update({ venue_id: venueId }).eq('id', dealId).select('id')
     if (error) fail(error, 'Could not set the venue.')
     if (!data?.length) throw new BackendError('Could not set the venue: only admins can edit drafts.')
+  },
+
+  updateVenueRequest: async (id, changes) => {
+    const { data, error } = await (await sb()).from('venue_requests').update(changes).eq('id', id).select('id')
+    if (error) fail(error, 'Could not save the venue.')
+    if (!data?.length) throw new BackendError('Could not save the venue: it may already have been added.')
   },
 
   posterUrl: async (path) => {
@@ -564,7 +573,7 @@ export function peekDeal(id: string): DealRow | undefined {
 }
 
 function findCached(id: string): DealRow | undefined {
-  const keys = ['tonight:newcastle', 'tonight:durham']
+  const keys = CITY_LIST.map((c) => `tonight:${c.slug}`)
   for (const key of keys) {
     const hit = getCachedDeals(key)?.deals.find((d) => d.id === id)
     if (hit) return hit

@@ -214,6 +214,10 @@
   background: var(--surface-2);
 }
 
+.review__venue--new {
+  border: 1px solid var(--border);
+}
+
 .review__venue-row {
   display: flex;
   gap: 8px;
@@ -225,6 +229,24 @@
 
 
 /* Add a deal (poster or pasted text -> extract-deal) ------------------------ */
+
+.add__venue {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.add__venue legend {
+  padding: 0 6px;
+}
+
+.add .location-picker {
+  height: 280px;
+}
 
 .add__mode {
   display: grid;

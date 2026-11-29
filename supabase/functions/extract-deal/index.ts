@@ -17,7 +17,7 @@ const backend: Backend = {
   userIdForToken: (token) => userIdForToken(supabase, token),
 
   async getCity(id) {
-    const { data, error } = await supabase.from('cities').select('id, name, timezone').eq('id', id).maybeSingle();
+    const { data, error } = await supabase.from('cities').select('id, name, timezone, centre_lat, centre_lng').eq('id', id).maybeSingle();
     if (error) throw error;
     return data;
   },
@@ -51,6 +51,19 @@ const backend: Backend = {
     const { data, error } = await supabase.rpc('match_venue', { p_city: cityId, p_name: name });
     if (error) throw error;
     return ((data as VenueMatch[] | null) ?? [])[0] ?? null;
+  },
+
+  async requestVenue(cityId, venue, userId) {
+    const { data, error } = await supabase.rpc('request_venue', {
+      p_city: cityId,
+      p_name: venue.name,
+      p_user: userId,
+      p_area: venue.area,
+      p_lat: venue.lat,
+      p_lng: venue.lng,
+    });
+    if (error) throw error;
+    return data as string;
   },
 
   async insertDrafts(rows) {

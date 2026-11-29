@@ -45,10 +45,18 @@ function fake(overrides: Partial<Backend> = {}) {
     finished: [] as { id: string; status: string; raw: any }[],
     inserted: [] as any[],
     requests: [] as ModelRequest[],
+    venueRequests: [] as any[],
   };
   const backend: Backend = {
     userIdForToken: async (token) => (token === 'good-token' ? USER : null),
-    getCity: async (id) => (id === 'newcastle' ? { id, name: 'Newcastle', timezone: 'Europe/London' } : null),
+    getCity: async (id) =>
+      id === 'newcastle'
+        ? { id, name: 'Newcastle', timezone: 'Europe/London', centre_lat: 54.978, centre_lng: -1.618 }
+        : null,
+    requestVenue: async (cityId, venue, userId) => {
+      calls.venueRequests.push({ cityId, venue, userId });
+      return 'request-1';
+    },
     getVenue: async () => null,
     claimJob: async () => {
       calls.claims++;
@@ -159,12 +167,27 @@ test('happy path: drafts are inserted as drafts, owned by the caller, at the mat
   assert.deepEqual(calls.finished.map((f) => [f.status, f.raw.draft_ids]), [['succeeded', ['deal-0', 'deal-1']]]);
 });
 
-test('no venue match: drafts keep venue_id null and the response says what to do', async () => {
-  const { backend } = fake({ matchVenue: async () => null });
+test('a venue name the AI reads but we do not know is requested automatically', async () => {
+  const { backend, calls } = fake({
+    matchVenue: async () => null,
+    callModel: async () => toolMessage({ ...OUTPUT, venue_name: 'Mimos, Osborne Road' }),
+  });
   const body = await (await handleRequest(post({ city_id: 'newcastle', post_text: 'Mimos: 3 trebles £12 Weds' }), backend, config)).json();
   assert.equal(body.venue_match, null);
-  assert.ok(body.drafts.every((d: { venue_id: unknown; source_type: string }) => d.venue_id === null && d.source_type === 'post_text'));
-  assert.ok(body.warnings.some((w: string) => /needs to create it/.test(w)));
+  assert.deepEqual(body.new_venue, { name: 'Mimos', area: null }, 'the street is dropped from the name');
+  assert.deepEqual(calls.venueRequests, [
+    { cityId: 'newcastle', venue: { name: 'Mimos', area: null, lat: null, lng: null }, userId: USER },
+  ]);
+  assert.ok(body.drafts.every((d: any) => d.venue_id === null && d.venue_request_id === 'request-1'));
+  assert.ok(body.warnings.some((w: string) => /"Mimos" is a new venue/.test(w)));
+});
+
+test('no venue name at all: no request, and the response says what to do', async () => {
+  const { backend, calls } = fake({ callModel: async () => toolMessage({ ...OUTPUT, venue_name: '' }) });
+  const body = await (await handleRequest(post(poster), backend, config)).json();
+  assert.equal(body.new_venue, null);
+  assert.equal(calls.venueRequests.length, 0);
+  assert.ok(body.warnings.some((w: string) => /could not be read/.test(w)));
 });
 
 test('a venue name with the street added still matches the venue', async () => {
@@ -203,4 +226,70 @@ test('unexpected errors return a generic 500 without internals', async (t) => {
   assert.equal(res.status, 500);
   assert.doesNotMatch(JSON.stringify(await res.json()), /secret_internal_name/);
   assert.deepEqual(calls.finished.map((f) => f.status), ['failed']);
+});
+
+const lonsdale = { name: '  The   Lonsdale ', area: 'Jesmond', lat: 54.9862, lng: -1.6043 };
+
+test('a typed venue we know is matched; the poster name is not used', async () => {
+  const { backend, calls } = fake({
+    callModel: async () => toolMessage({ ...OUTPUT, venue_name: 'Somewhere Else' }),
+  });
+  const body = await (
+    await handleRequest(post({ ...poster, new_venue: { name: 'The Placeholder Arms' } }), backend, config)
+  ).json();
+  assert.equal(body.venue_match.venue_id, 'venue-1');
+  assert.equal(body.new_venue, null);
+  assert.equal(calls.venueRequests.length, 0);
+});
+
+test('a typed venue we do not know is requested, with or without a pin', async () => {
+  const { backend, calls } = fake();
+  const res = await handleRequest(post({ ...poster, new_venue: lonsdale }), backend, config);
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.venue_match, null, 'the typed name wins over the poster name');
+  assert.deepEqual(body.new_venue, { name: 'The Lonsdale', area: 'Jesmond' });
+  assert.deepEqual(calls.venueRequests, [
+    { cityId: 'newcastle', venue: { name: 'The Lonsdale', area: 'Jesmond', lat: 54.9862, lng: -1.6043 }, userId: USER },
+  ]);
+  assert.ok(body.drafts.every((d: any) => d.venue_id === null && d.venue_request_id === 'request-1'));
+
+  const noPin = fake();
+  const second = await (
+    await handleRequest(post({ ...poster, new_venue: { name: 'Little Buildings' } }), noPin.backend, config)
+  ).json();
+  assert.deepEqual(second.new_venue, { name: 'Little Buildings', area: null });
+  assert.deepEqual(noPin.calls.venueRequests[0].venue, { name: 'Little Buildings', area: null, lat: null, lng: null });
+});
+
+test('new venue: bad input and far-away pins are refused before the rate limit', async () => {
+  const cases: [unknown, number, RegExp][] = [
+    [{ ...lonsdale, name: 'x' }, 400, /2 to 120 characters/],
+    [{ ...lonsdale, lat: '54.98' }, 400, /map pin/],
+    [{ ...lonsdale, lng: null }, 400, /map pin/],
+    [{ ...lonsdale, lat: 53.4048, lng: -2.9806 }, 400, /too far from Newcastle/],
+    ['The Lonsdale', 400, /must be an object/],
+  ];
+  for (const [newVenue, status, message] of cases) {
+    const { backend, calls } = fake();
+    const res = await handleRequest(post({ ...poster, new_venue: newVenue }), backend, config);
+    assert.equal(res.status, status);
+    assert.match((await res.json()).error, message);
+    assert.equal(calls.claims, 0);
+  }
+  const { backend } = fake();
+  const both = await handleRequest(
+    post({ ...poster, venue_id: '22222222-2222-4222-8222-222222222222', new_venue: lonsdale }),
+    backend,
+    config,
+  );
+  assert.equal(both.status, 400);
+});
+
+test('new venue: no request is saved when nothing could be read', async () => {
+  const { backend, calls } = fake({ callModel: async () => toolMessage({ ...OUTPUT, deals: [] }) });
+  const body = await (await handleRequest(post({ ...poster, new_venue: lonsdale }), backend, config)).json();
+  assert.equal(body.drafts.length, 0);
+  assert.equal(body.new_venue, null);
+  assert.equal(calls.venueRequests.length, 0);
 });

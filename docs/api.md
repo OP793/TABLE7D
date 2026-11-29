@@ -34,6 +34,7 @@ Everyone can use the app. Browsing needs no account; everything interactive work
 | Log a view or save | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Confirm 18+ | | ✓ | | | |
 | Upload a poster and run extract-deal, submit a draft deal | | ✓ | ✓ | ✓ | ✓ |
+| Add a venue (`add_venue`, 10 a day) | | ✓ | ✓ | ✓ | ✓ (no limit) |
 | Register a society, edit its page, post its events | | ✓ (own society) | ✓ | ✓ | ✓ |
 | "Still on?" votes, start a check-in, plan a pub crawl | | | ✓ | ✓ | ✓ |
 | Redeem codes, venue stats, live check-in feed | | | | own venue | all venues |
@@ -238,6 +239,7 @@ Response 200 (takes roughly 5 to 30 seconds; show a spinner):
 
 - Drafts are never public. An admin approves them (below).
 - `venue_match: null` means no venue in the city matched the name on the poster. An admin creates the venue (or picks one) and sets `venue_id` on the drafts. `warnings` says so in plain English.
+- Students can add a missing venue first with `add_venue(p_city, p_name, p_area, p_lat, p_lng)` and pass its id as `venue_id`. It returns `{ id, name, area, lat, lng, city_id }`. If the city already has a venue with that name (ignoring case and spacing), it returns that one instead. The pin must be within 25 km of the city centre. Each person can add 10 a day (admins have no limit); who added a venue is kept in `private.venue_additions`, which the API can't read.
 - Limits: 20 calls per user per hour (429 with a `Retry-After` header in seconds). There is also an overall cap to protect the AI budget.
 - Errors: 400 bad body, 401 not signed in, 403 `image_path` not in your own folder, 404 unknown city or poster not uploaded, 413 over 5 MB, 415 not JPEG/PNG/WebP, 422 the model couldn't or wouldn't read it, 502/503/504 AI service trouble (try again).
 

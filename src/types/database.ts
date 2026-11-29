@@ -756,6 +756,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_venue: {
+        Args: {
+          p_area: string
+          p_city: string
+          p_lat: number
+          p_lng: number
+          p_name: string
+        }
+        Returns: {
+          area: string | null
+          city_id: string
+          id: string
+          lat: number | null
+          lng: number | null
+          name: string
+        }[]
+      }
       approve_deal: {
         Args: { p_deal_id: string; p_override?: boolean }
         Returns: {

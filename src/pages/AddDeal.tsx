@@ -1,14 +1,22 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { DraftView } from '../components/DraftView'
-import { api, errorMessage, submitPoster, submitPostText } from '../lib/api'
+import { addVenue, api, errorMessage, submitPoster, submitPostText } from '../lib/api'
+import { CITIES } from '../lib/cities'
 import { useAsync } from '../lib/hooks'
 import { downscaleImage, formatBytes } from '../lib/image'
 import { useCity } from '../lib/city'
 import type { ExtractDealResult } from '../types/api'
 
+const LocationPicker = lazy(() =>
+  import('../components/LocationPicker').then((m) => ({ default: m.LocationPicker })),
+)
+
+/** Value of the venue dropdown option that opens the "new venue" fields. */
+const NEW_VENUE = '__new'
+
 type Mode = 'photo' | 'text'
-type Phase = 'idle' | 'preparing' | 'uploading' | 'reading' | 'done'
+type Phase = 'idle' | 'preparing' | 'saving-venue' | 'uploading' | 'reading' | 'done'
 
 export default function AddDeal() {
   const { city } = useCity()
@@ -18,6 +26,9 @@ export default function AddDeal() {
   const [originalSize, setOriginalSize] = useState(0)
   const [text, setText] = useState('')
   const [venueId, setVenueId] = useState('')
+  const [newName, setNewName] = useState('')
+  const [newArea, setNewArea] = useState('')
+  const [newPosition, setNewPosition] = useState<[number, number] | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ExtractDealResult | null>(null)
@@ -25,6 +36,13 @@ export default function AddDeal() {
   const fileInput = useRef<HTMLInputElement>(null)
 
   const venues = useAsync(() => api.listVenues(city), [city])
+  const addingVenue = venueId === NEW_VENUE
+
+  // Venues belong to a city, so a city change clears the choice.
+  useEffect(() => {
+    setVenueId('')
+    setNewPosition(null)
+  }, [city])
 
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
 
@@ -54,8 +72,23 @@ export default function AddDeal() {
   async function onSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
-    const base = { city_id: city, ...(venueId ? { venue_id: venueId } : {}) }
     try {
+      let chosenVenue = venueId
+      if (addingVenue) {
+        if (!newPosition || !newName.trim()) return
+        setPhase('saving-venue')
+        const venue = await addVenue({
+          city,
+          name: newName.trim(),
+          area: newArea.trim(),
+          lat: newPosition[0],
+          lng: newPosition[1],
+        })
+        chosenVenue = venue.id
+        setVenueId(venue.id)
+        venues.reload()
+      }
+      const base = { city_id: city, ...(chosenVenue ? { venue_id: chosenVenue } : {}) }
       let res: ExtractDealResult
       if (mode === 'photo') {
         if (!image) return
@@ -83,6 +116,9 @@ export default function AddDeal() {
     clearImage()
     setText('')
     setVenueId('')
+    setNewName('')
+    setNewArea('')
+    setNewPosition(null)
     setResult(null)
     setError(null)
     setPhase('idle')
@@ -128,7 +164,9 @@ export default function AddDeal() {
   }
 
   const busy = phase !== 'idle'
-  const canSubmit = mode === 'photo' ? Boolean(image) : text.trim().length >= 10
+  const venueReady = !addingVenue || (newName.trim().length >= 2 && newPosition !== null)
+  const canSubmit = (mode === 'photo' ? Boolean(image) : text.trim().length >= 10) && venueReady
+  const config = CITIES[city]
 
   return (
     <form className="page page--narrow add" onSubmit={onSubmit}>
@@ -222,11 +260,55 @@ export default function AddDeal() {
           <option value="">{venues.loading ? 'Loading venues…' : 'Not sure'}</option>
           {(venues.data ?? []).map((v) => (
             <option key={v.id} value={v.id}>
-              {v.name} ({v.area})
+              {v.area ? `${v.name} (${v.area})` : v.name}
             </option>
           ))}
+          <option value={NEW_VENUE}>+ Add a new venue</option>
         </select>
       </div>
+
+      {addingVenue && (
+        <fieldset className="add__venue">
+          <legend className="add__subtitle">New venue in {config.name}</legend>
+          <div className="field">
+            <label htmlFor="new-venue-name">Name</label>
+            <input
+              id="new-venue-name"
+              className="input"
+              required
+              maxLength={120}
+              placeholder="e.g. The Lamp & Ladder"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              disabled={busy}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="new-venue-area">Area (optional)</label>
+            <input
+              id="new-venue-area"
+              className="input"
+              list="new-venue-areas"
+              maxLength={60}
+              value={newArea}
+              onChange={(e) => setNewArea(e.target.value)}
+              disabled={busy}
+            />
+            <datalist id="new-venue-areas">
+              {config.areas.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
+          </div>
+          <div className="field">
+            <span className="field__label">Where is it? Tap the map</span>
+            <Suspense fallback={<div className="location-picker" aria-busy="true" />}>
+              <LocationPicker center={config.center} zoom={config.zoom} value={newPosition} onChange={setNewPosition} />
+            </Suspense>
+            <p className="add__size">{newPosition ? 'Pin placed. Tap again to move it.' : 'No pin yet.'}</p>
+          </div>
+        </fieldset>
+      )}
 
       {error && (
         <p className="notice notice--error" role="alert">
@@ -235,7 +317,9 @@ export default function AddDeal() {
       )}
 
       <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={!canSubmit || busy}>
-        {phase === 'uploading'
+        {phase === 'saving-venue'
+          ? 'Adding the venue…'
+          : phase === 'uploading'
           ? 'Uploading…'
           : phase === 'reading'
             ? 'Reading the deal…'

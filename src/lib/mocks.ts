@@ -557,6 +557,18 @@ export const mockApi: Api = {
     return row
   },
 
+  async addVenue(venue) {
+    await network()
+    requireAuth()
+    const name = venue.name.trim().replace(/\s+/g, ' ')
+    if (name.length < 2 || name.length > 120) throw new Error('The venue name must be 2 to 120 characters.')
+    const existing = allVenues().find((v) => v.city === venue.city && v.name.toLowerCase() === name.toLowerCase())
+    if (existing) return existing
+    const row: Venue = { id: id('v'), ...venue, name }
+    update((db) => void db.venues.push(row))
+    return row
+  },
+
   async myVenues() {
     await network()
     const auth = currentAuth()

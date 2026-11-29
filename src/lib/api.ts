@@ -64,6 +64,8 @@ export interface Api {
   watchVenueCheckins(venueId: string, onInsert: () => void, onStatus?: (live: boolean) => void): () => void
   listVenues(city?: CitySlug): Promise<Venue[]>
   createVenue(venue: NewVenue): Promise<Venue>
+  /** Any signed-in user: add a venue (or get the existing one with that name). */
+  addVenue(venue: NewVenue): Promise<Venue>
   myVenues(): Promise<Venue[]>
   uploadPoster(image: Blob): Promise<string>
   extractDeal(input: ExtractDealInput): Promise<ExtractDealResult>
@@ -321,6 +323,13 @@ const liveApi: Api = {
     if (error?.code === '23505') throw new BackendError(`There is already a venue called ${name} in this city.`, error.code)
     if (error) fail(error, 'Could not create the venue.')
     return toVenue(data)
+  },
+
+  addVenue: async ({ city, name, area, lat, lng }) => {
+    const rows = await rpc('add_venue', { p_city: city, p_name: name, p_area: area, p_lat: lat, p_lng: lng })
+    const row = rows?.[0]
+    if (!row) throw new BackendError('Could not add the venue.')
+    return toVenue(row)
   },
 
   // Staff → venues via venue_staff (two plain queries rather than an embed). Admins see every venue.
@@ -651,6 +660,12 @@ export async function submitPoster(image: Blob, input: Omit<ExtractDealInput, 'i
 export async function submitPostText(input: ExtractDealInput): Promise<ExtractDealResult> {
   await ensureStudent()
   return api.extractDeal(input)
+}
+
+/** Add a venue from the Add a deal page (any signed-in user, anonymous is fine). */
+export async function addVenue(venue: NewVenue): Promise<Venue> {
+  await ensureStudent()
+  return api.addVenue(venue)
 }
 
 /** Register a society (any signed-in user, anonymous is fine). */

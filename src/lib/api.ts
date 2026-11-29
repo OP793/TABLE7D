@@ -12,6 +12,7 @@ import type {
   DealEventType,
   DealRow,
   DraftDealRow,
+  DraftWhen,
   ExtractDealInput,
   ExtractDealResult,
   MySociety,
@@ -70,6 +71,8 @@ export interface Api {
   listDrafts(): Promise<DraftDealRow[]>
   /** Admins: attach a venue to a draft before approving it. */
   setDraftVenue(dealId: string, venueId: string): Promise<void>
+  /** Admins: set a draft's days and times when the poster didn't give them. */
+  setDraftWhen(dealId: string, when: DraftWhen): Promise<void>
   /** Admins: fix a new venue's name or area, or place its pin, before approving. */
   updateVenueRequest(id: string, changes: { name: string; area: string | null; lat: number | null; lng: number | null }): Promise<void>
   posterUrl(path: string): Promise<string | null>
@@ -373,6 +376,12 @@ const liveApi: Api = {
     const { data, error } = await (await sb()).from('deals').update({ venue_id: venueId }).eq('id', dealId).select('id')
     if (error) fail(error, 'Could not set the venue.')
     if (!data?.length) throw new BackendError('Could not set the venue: only admins can edit drafts.')
+  },
+
+  setDraftWhen: async (dealId, when) => {
+    const { data, error } = await (await sb()).from('deals').update(when).eq('id', dealId).select('id')
+    if (error) fail(error, 'Could not save the days and times.')
+    if (!data?.length) throw new BackendError('Could not save the days and times: only admins can edit drafts.')
   },
 
   updateVenueRequest: async (id, changes) => {

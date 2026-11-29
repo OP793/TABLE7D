@@ -649,6 +649,7 @@ export const mockApi: Api = {
         if (!same) db.venues.push(venue)
         for (const d of db.drafts) if (d.venue_request?.id === req.id) d.venue_id = venue.id
       }
+      if (!draft.start_time || draft.days_of_week.length === 0) throw new Error('Add the days and a start time before approving.')
       if (!draft.venue_id) throw new Error('This draft has no venue yet. Add the venue first.')
       db.approved.push({
         id: `d-${draft.id}`,
@@ -691,6 +692,15 @@ export const mockApi: Api = {
     update((db) => {
       const draft = db.drafts.find((d) => d.id === dealId)
       if (draft) draft.venue_id = venueId
+    })
+  },
+
+  async setDraftWhen(dealId, when) {
+    await network()
+    if (requireAuth().role !== 'admin') throw new Error('Only admins can edit drafts.')
+    update((db) => {
+      const draft = db.drafts.find((d) => d.id === dealId)
+      if (draft) Object.assign(draft, when)
     })
   },
 

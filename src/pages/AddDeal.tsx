@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { DraftView } from '../components/DraftView'
+import { ReviewCard } from '../components/ReviewCard'
+import { Loading } from '../components/States'
 import { api, errorMessage, submitPoster, submitPostText } from '../lib/api'
 import { CITIES } from '../lib/cities'
-import { useAsync } from '../lib/hooks'
+import { useAsync, useAuth } from '../lib/hooks'
 import { downscaleImage, formatBytes } from '../lib/image'
 import { useCity } from '../lib/city'
-import type { ExtractDealInput, ExtractDealResult } from '../types/api'
+import type { ExtractDealInput, ExtractDealResult, Venue } from '../types/api'
 
 const LocationPicker = lazy(() =>
   import('../components/LocationPicker').then((m) => ({ default: m.LocationPicker })),
@@ -14,11 +16,63 @@ const LocationPicker = lazy(() =>
 
 const sameName = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase()
 
+/**
+ * Admins check their own scan and approve it here, instead of finding it in the review queue.
+ * Nothing the AI reads goes live until they press Approve.
+ */
+function ApproveNow({ ids, venues, onVenuesChanged }: { ids: string[]; venues: Venue[]; onVenuesChanged: () => void }) {
+  const { data, error, loading, reload } = useAsync(() => api.listDrafts(), [])
+  const [handled, setHandled] = useState<Record<string, string>>({})
+
+  if (loading && !data) return <Loading label="Loading your deals…" />
+  if (error) return <p className="notice notice--error">{error} They're waiting in the review queue.</p>
+  const drafts = new Map((data ?? []).map((d) => [d.id, d]))
+
+  return (
+    <>
+      {ids.map((id) => {
+        const draft = drafts.get(id)
+        if (handled[id]) {
+          return (
+            <p key={id} className="notice notice--success" role="status">
+              {handled[id]}
+            </p>
+          )
+        }
+        if (!draft) return null
+        const venueName = draft.venue_id
+          ? (venues.find((v) => v.id === draft.venue_id)?.name ?? 'Unknown venue')
+          : draft.venue_request
+            ? `${draft.venue_request.name} (new)`
+            : null
+        return (
+          <ReviewCard
+            key={id}
+            draft={draft}
+            venueName={venueName}
+            venues={venues}
+            onChanged={reload}
+            onDone={(message) => {
+              setHandled((h) => ({ ...h, [id]: message }))
+              // Approving a new venue links the other drafts to it and adds it to the list.
+              if (draft.venue_request) {
+                reload()
+                onVenuesChanged()
+              }
+            }}
+          />
+        )
+      })}
+    </>
+  )
+}
+
 type Mode = 'photo' | 'text'
 type Phase = 'idle' | 'preparing' | 'uploading' | 'reading' | 'done'
 
 export default function AddDeal() {
   const { city } = useCity()
+  const auth = useAuth()
   const [mode, setMode] = useState<Mode>('photo')
   const [image, setImage] = useState<Blob | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -123,6 +177,9 @@ export default function AddDeal() {
   }
 
   if (phase === 'done' && result) {
+    // Admins approve their own scans here. Nothing goes live until they press Approve.
+    const ownIds = result.drafts.map((d) => d.id).filter((id): id is string => Boolean(id))
+    const approveHere = auth.profile?.role === 'admin' && ownIds.length > 0
     return (
       <div className="page page--narrow add">
         <div className="sent" role="status">
@@ -132,8 +189,20 @@ export default function AddDeal() {
             </svg>
           </span>
           <div>
-            <h1 className="sent__title">Sent for review</h1>
-            <p>Thanks. A person checks every deal before it goes live.</p>
+            {approveHere ? (
+              <>
+                <h1 className="sent__title">Check it and approve</h1>
+                <p>
+                  You're an admin, so you can approve {ownIds.length === 1 ? 'this deal' : 'these deals'} now. Nothing
+                  the AI read goes live until you do, and anything you leave waits in the review queue.
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="sent__title">Sent for review</h1>
+                <p>Thanks. A person checks every deal before it goes live.</p>
+              </>
+            )}
           </div>
         </div>
         <p className="add__match">
@@ -145,6 +214,8 @@ export default function AddDeal() {
         </p>
         {result.drafts.length === 0 ? (
           <p className="notice">We couldn't read a deal from that. Our team will take a look.</p>
+        ) : approveHere ? (
+          <ApproveNow ids={ownIds} venues={venues.data ?? []} onVenuesChanged={venues.reload} />
         ) : (
           <>
             <h2 className="add__subtitle">What we read</h2>

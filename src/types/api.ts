@@ -142,7 +142,8 @@ export interface ExtractDealResult {
   venue_match: { id: string; name: string; area?: string } | null
   /** Set when the deal came with a new venue, which waits for an admin's approval. */
   new_venue?: { name: string; area: string | null } | null
-  drafts: DealDraft[]
+  /** The saved drafts. `id` is set by the backend, so an admin can approve them straight away. */
+  drafts: (DealDraft & { id?: string })[]
   /** Plain-English notes from extract-deal, e.g. "Offer 2 has no start time". */
   warnings?: string[]
 }

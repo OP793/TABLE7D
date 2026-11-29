@@ -159,6 +159,9 @@ export interface DraftDealRow extends DealDraft {
   created_at: string
 }
 
+/** The days (ISO, Monday = 1) and times (HH:MM) a draft runs. */
+export type DraftWhen = Pick<DealDraft, 'days_of_week' | 'start_time' | 'end_time'>
+
 export interface NewVenue {
   name: string
   area: string

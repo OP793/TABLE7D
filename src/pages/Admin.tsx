@@ -10,6 +10,8 @@ import { CITIES, isCity } from '../lib/cities'
 import { useAsync, useAuth } from '../lib/hooks'
 import type { CitySlug, DraftDealRow, Venue, VenueRequest } from '../types/api'
 
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
 const REJECT_REASONS = ['Not a real deal', 'Duplicate', 'Irresponsible promotion', 'Wrong venue', 'Expired']
 
 function PosterImage({ path }: { path: string }) {
@@ -103,6 +105,83 @@ function NewVenueEditor({ request, onSaved }: { request: VenueRequest; onSaved: 
   )
 }
 
+/** "21:00:00" from the database, "21:00" for a time input. */
+const hhmm = (time: string | null) => (time ?? '').slice(0, 5)
+
+/** The days and times a draft runs. A deal can't go live without a day and a start time. */
+function WhenEditor({ draft, onSaved }: { draft: DraftDealRow; onSaved: () => void }) {
+  const [days, setDays] = useState<number[]>(draft.days_of_week ?? [])
+  const [start, setStart] = useState(hhmm(draft.start_time))
+  const [end, setEnd] = useState(hhmm(draft.end_time))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const saved =
+    [...days].sort().join() === [...(draft.days_of_week ?? [])].sort().join() &&
+    start === hhmm(draft.start_time) &&
+    end === hhmm(draft.end_time)
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setDraftWhen(draft.id, {
+        days_of_week: [...days].sort((a, b) => a - b),
+        start_time: start || null,
+        end_time: end || null,
+      })
+      onSaved()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="review__venue">
+      <p className="field__label">When is it on? The poster didn't say, so add it before approving</p>
+      <div className="chips" role="group" aria-label="Days">
+        {DAYS.map((label, i) => {
+          const day = i + 1
+          const on = days.includes(day)
+          return (
+            <button
+              key={day}
+              type="button"
+              className="chip"
+              aria-pressed={on}
+              disabled={busy}
+              onClick={() => setDays((d) => (on ? d.filter((x) => x !== day) : [...d, day]))}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+      <div className="review__venue-row">
+        <div className="field">
+          <label htmlFor={`start-${draft.id}`}>Starts</label>
+          <input id={`start-${draft.id}`} className="input" type="time" value={start} onChange={(e) => setStart(e.target.value)} disabled={busy} />
+        </div>
+        <div className="field">
+          <label htmlFor={`end-${draft.id}`}>Ends (optional)</label>
+          <input id={`end-${draft.id}`} className="input" type="time" value={end} onChange={(e) => setEnd(e.target.value)} disabled={busy} />
+        </div>
+      </div>
+      {error && (
+        <p className="notice notice--error" role="alert">
+          {error}
+        </p>
+      )}
+      {!saved && (
+        <button type="button" className="btn" disabled={busy || days.length === 0 || !start} onClick={() => void save()}>
+          {busy ? 'Saving…' : 'Save days and times'}
+        </button>
+      )}
+    </div>
+  )
+}
+
 function ReviewCard({
   draft,
   venueName,
@@ -122,6 +201,14 @@ function ReviewCard({
   const [error, setError] = useState<string | null>(null)
   const [venueChoice, setVenueChoice] = useState('')
   const flagged = (draft.compliance_flags ?? []).length > 0
+  const needsWhen = !draft.start_time || (draft.days_of_week ?? []).length === 0
+  // Keep the editor open after saving so a typo can still be fixed before approving.
+  const [editWhen] = useState(needsWhen)
+  const missing = [
+    needsWhen && 'the days and a start time',
+    !draft.venue_id && !draft.venue_request && 'a venue',
+    !draft.venue_id && draft.venue_request && draft.venue_request.lat === null && `a map pin for ${draft.venue_request.name}`,
+  ].filter(Boolean)
 
   // The backend won't approve a draft without a venue, so let admins set one first.
   async function setVenue() {
@@ -172,6 +259,8 @@ function ReviewCard({
       <div className="review__body">
       <DraftView draft={draft} venueName={venueName} />
 
+      {editWhen && <WhenEditor draft={draft} onSaved={onChanged} />}
+
       {!draft.venue_id && draft.venue_request && (
         <NewVenueEditor key={draft.venue_request.id} request={draft.venue_request} onSaved={onChanged} />
       )}
@@ -211,17 +300,19 @@ function ReviewCard({
         </p>
       )}
 
+      {missing.length > 0 && <p className="muted">Before approving, add {missing.join(' and ')}.</p>}
+
       {action === 'idle' && (
         <div className="review__actions">
           {flagged ? (
-            <button type="button" className="btn" disabled={busy} onClick={() => setAction('confirm-override')}>
+            <button type="button" className="btn" disabled={busy || missing.length > 0} onClick={() => setAction('confirm-override')}>
               Approve anyway…
             </button>
           ) : (
             <button
               type="button"
               className="btn btn--primary"
-              disabled={busy}
+              disabled={busy || missing.length > 0}
               onClick={() => run(() => api.approveDeal(draft.id, false), `Approved: ${draft.title}`)}
             >
               Approve

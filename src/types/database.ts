@@ -707,8 +707,8 @@ export type Database = {
           city_id: string
           created_at: string
           id: string
-          lat: number
-          lng: number
+          lat: number | null
+          lng: number | null
           name: string
           requested_by: string | null
           venue_id: string | null
@@ -718,8 +718,8 @@ export type Database = {
           city_id: string
           created_at?: string
           id?: string
-          lat: number
-          lng: number
+          lat?: number | null
+          lng?: number | null
           name: string
           requested_by?: string | null
           venue_id?: string | null
@@ -729,8 +729,8 @@ export type Database = {
           city_id?: string
           created_at?: string
           id?: string
-          lat?: number
-          lng?: number
+          lat?: number | null
+          lng?: number | null
           name?: string
           requested_by?: string | null
           venue_id?: string | null
@@ -795,6 +795,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      request_venue: {
+        Args: {
+          p_area?: string
+          p_city: string
+          p_lat?: number
+          p_lng?: number
+          p_name: string
+          p_user: string
+        }
+        Returns: string
+      }
       approve_deal: {
         Args: { p_deal_id: string; p_override?: boolean }
         Returns: {

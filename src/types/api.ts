@@ -123,8 +123,19 @@ export interface ExtractDealInput {
 export interface NewVenueRequest {
   name: string
   area?: string
-  lat: number
-  lng: number
+  /** Optional: an admin places the pin if the student didn't. */
+  lat?: number
+  lng?: number
+}
+
+/** A pending new venue on a draft, as admins see it in the review queue. */
+export interface VenueRequest {
+  id: string
+  city_id: string
+  name: string
+  area: string | null
+  lat: number | null
+  lng: number | null
 }
 
 export interface ExtractDealResult {
@@ -141,7 +152,7 @@ export interface DraftDealRow extends DealDraft {
   id: string
   venue_id: string | null
   /** The new venue the student asked for, if the draft has no venue yet. */
-  venue_request: NewVenueRequest | null
+  venue_request: VenueRequest | null
   status: 'draft'
   poster_path: string | null
   source_text: string | null

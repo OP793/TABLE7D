@@ -2,22 +2,19 @@
 import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { createDb, createUser, rowsAs } from './helpers/db.ts';
+import { asServiceRole, createDb, createUser, rowsAs } from './helpers/db.ts';
 
 let db: PGlite;
 let student: string;
 let admin: string;
 
 /** What extract-deal does with the service role: one venue request, then its drafts. */
-async function submit(name: string, opts: { city?: string; drafts?: number; startTime?: string | null } = {}) {
-  const { city = 'newcastle', drafts = 1, startTime = '18:00' } = opts;
-  const request = (
-    await db.query<{ id: string }>(
-      `insert into public.venue_requests (city_id, name, area, lat, lng, requested_by)
-       values ($1, $2, 'Jesmond', 54.9862, -1.6043, $3) returning id`,
-      [city, name, student],
-    )
-  ).rows[0].id;
+async function submit(
+  name: string,
+  opts: { city?: string; drafts?: number; startTime?: string | null; pin?: boolean } = {},
+) {
+  const { city = 'newcastle', drafts = 1, startTime = '18:00', pin = true } = opts;
+  const request = await requestVenue(city, name, pin ? [54.9862, -1.6043] : null);
   const ids: string[] = [];
   for (let i = 0; i < drafts; i++) {
     const { rows } = await db.query<{ id: string }>(
@@ -29,6 +26,13 @@ async function submit(name: string, opts: { city?: string; drafts?: number; star
   }
   return { request, ids };
 }
+
+const requestVenue = (city: string, name: string, pin: [number, number] | null, area = 'Jesmond') =>
+  asServiceRole(db, (tx) =>
+    tx.query<{ id: string }>('select public.request_venue($1, $2, $3, $4, $5, $6) as id', [
+      city, name, student, area, pin?.[0] ?? null, pin?.[1] ?? null,
+    ]),
+  ).then((r) => r.rows[0].id);
 
 const approve = (dealId: string) =>
   rowsAs<{ status: string; venue_id: string }>(db, admin, 'select * from public.approve_deal($1)', [dealId]).then(
@@ -102,4 +106,34 @@ test('only admins see venue requests or turn them into venues', async () => {
     /permission denied/,
     'students cannot attach a draft to a request themselves',
   );
+});
+
+test('the same new name in a city shares one pending request; a later pin fills it in', async () => {
+  const first = await requestVenue('newcastle', 'Little Buildings', null);
+  const second = await requestVenue('newcastle', ' little  buildings ', [54.9750, -1.6100]);
+  assert.equal(second, first);
+  const { rows } = await db.query<{ lat: number; lng: number }>('select lat, lng from public.venue_requests where id = $1', [first]);
+  assert.deepEqual(rows[0], { lat: 54.975, lng: -1.61 });
+  assert.notEqual(await requestVenue('liverpool', 'Little Buildings', null), first, 'other cities get their own');
+  await assert.rejects(
+    rowsAs(db, student, `select public.request_venue('newcastle', 'x', $1)`, [student]),
+    /permission denied/,
+    'only extract-deal (service role) creates requests',
+  );
+});
+
+test('a new venue with no pin: approval waits until an admin places it', async () => {
+  const { request, ids } = await submit('Pin Me Bar', { pin: false });
+  await assert.rejects(approve(ids[0]), /put Pin Me Bar on the map before approving/);
+  assert.deepEqual(await venuesNamed('Pin Me Bar'), []);
+
+  // Students can't touch requests; admins can tidy the name and place the pin.
+  const touched = await rowsAs(db, student, `update public.venue_requests set lat = 1, lng = 1 where id = $1 returning id`, [request]);
+  assert.deepEqual(touched, []);
+  await rowsAs(db, admin, `update public.venue_requests set name = 'Pin Me', lat = 54.97, lng = -1.61 where id = $1`, [request]);
+
+  const deal = await approve(ids[0]);
+  const [venue] = await venuesNamed('Pin Me');
+  assert.equal(deal.venue_id, venue.id);
+  assert.equal(venue.lat, 54.97);
 });

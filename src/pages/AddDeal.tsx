@@ -12,8 +12,7 @@ const LocationPicker = lazy(() =>
   import('../components/LocationPicker').then((m) => ({ default: m.LocationPicker })),
 )
 
-/** Value of the venue dropdown option that opens the "new venue" fields. */
-const NEW_VENUE = '__new'
+const sameName = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase()
 
 type Mode = 'photo' | 'text'
 type Phase = 'idle' | 'preparing' | 'uploading' | 'reading' | 'done'
@@ -25,9 +24,9 @@ export default function AddDeal() {
   const [preview, setPreview] = useState<string | null>(null)
   const [originalSize, setOriginalSize] = useState(0)
   const [text, setText] = useState('')
-  const [venueId, setVenueId] = useState('')
-  const [newName, setNewName] = useState('')
+  const [venueText, setVenueText] = useState('')
   const [newArea, setNewArea] = useState('')
+  const [showMap, setShowMap] = useState(false)
   const [newPosition, setNewPosition] = useState<[number, number] | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -36,12 +35,16 @@ export default function AddDeal() {
   const fileInput = useRef<HTMLInputElement>(null)
 
   const venues = useAsync(() => api.listVenues(city), [city])
-  const addingVenue = venueId === NEW_VENUE
+  // A typed name is either a venue we know or a new one, which is requested with the deal.
+  const typed = venueText.replace(/\s+/g, ' ').trim()
+  const knownVenue = typed ? (venues.data ?? []).find((v) => sameName(v.name, typed)) : undefined
+  const addingVenue = typed.length >= 2 && !knownVenue && !venues.loading
 
   // Venues belong to a city, so a city change clears the choice.
   useEffect(() => {
-    setVenueId('')
+    setVenueText('')
     setNewPosition(null)
+    setShowMap(false)
   }, [city])
 
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
@@ -74,16 +77,14 @@ export default function AddDeal() {
     setError(null)
     // A new venue goes with the deal and is only created when an admin approves it.
     const base: Omit<ExtractDealInput, 'image_path' | 'post_text'> = { city_id: city }
-    if (addingVenue) {
-      if (!newPosition || !newName.trim()) return
+    if (knownVenue) {
+      base.venue_id = knownVenue.id
+    } else if (addingVenue) {
       base.new_venue = {
-        name: newName.trim(),
+        name: typed,
         ...(newArea.trim() ? { area: newArea.trim() } : {}),
-        lat: newPosition[0],
-        lng: newPosition[1],
+        ...(newPosition ? { lat: newPosition[0], lng: newPosition[1] } : {}),
       }
-    } else if (venueId) {
-      base.venue_id = venueId
     }
     try {
       let res: ExtractDealResult
@@ -112,10 +113,10 @@ export default function AddDeal() {
   function reset() {
     clearImage()
     setText('')
-    setVenueId('')
-    setNewName('')
+    setVenueText('')
     setNewArea('')
     setNewPosition(null)
+    setShowMap(false)
     setResult(null)
     setError(null)
     setPhase('idle')
@@ -163,8 +164,7 @@ export default function AddDeal() {
   }
 
   const busy = phase !== 'idle'
-  const venueReady = !addingVenue || (newName.trim().length >= 2 && newPosition !== null)
-  const canSubmit = (mode === 'photo' ? Boolean(image) : text.trim().length >= 10) && venueReady
+  const canSubmit = mode === 'photo' ? Boolean(image) : text.trim().length >= 10
   const config = CITIES[city]
 
   return (
@@ -249,40 +249,31 @@ export default function AddDeal() {
 
       <div className="field">
         <label htmlFor="venue">Venue (if you know it)</label>
-        <select
+        <input
           id="venue"
-          className="select"
-          value={venueId}
-          onChange={(e) => setVenueId(e.target.value)}
-          disabled={busy || venues.loading}
-        >
-          <option value="">{venues.loading ? 'Loading venues…' : 'Not sure'}</option>
+          className="input"
+          list="venue-options"
+          autoComplete="off"
+          maxLength={120}
+          placeholder="Leave blank and we'll read it off the poster"
+          value={venueText}
+          onChange={(e) => setVenueText(e.target.value)}
+          disabled={busy}
+        />
+        <datalist id="venue-options">
           {(venues.data ?? []).map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.area ? `${v.name} (${v.area})` : v.name}
-            </option>
+            <option key={v.id} value={v.name} label={v.area || undefined} />
           ))}
-          <option value={NEW_VENUE}>+ Add a new venue</option>
-        </select>
+        </datalist>
+        {knownVenue && <p className="add__size">{knownVenue.area ? `${knownVenue.name}, ${knownVenue.area}` : knownVenue.name}</p>}
       </div>
 
       {addingVenue && (
         <fieldset className="add__venue">
-          <legend className="add__subtitle">New venue in {config.name}</legend>
-          <p className="add__size">It's added to the map when your deal is approved.</p>
-          <div className="field">
-            <label htmlFor="new-venue-name">Name</label>
-            <input
-              id="new-venue-name"
-              className="input"
-              required
-              maxLength={120}
-              placeholder="e.g. The Lamp & Ladder"
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              disabled={busy}
-            />
-          </div>
+          <legend className="add__subtitle">New venue: {typed}</legend>
+          <p className="add__size">
+            We don't have this one in {config.name} yet. It's added to the map when your deal is approved.
+          </p>
           <div className="field">
             <label htmlFor="new-venue-area">Area (optional)</label>
             <input
@@ -300,13 +291,19 @@ export default function AddDeal() {
               ))}
             </datalist>
           </div>
-          <div className="field">
-            <span className="field__label">Where is it? Tap the map</span>
-            <Suspense fallback={<div className="location-picker" aria-busy="true" />}>
-              <LocationPicker center={config.center} zoom={config.zoom} value={newPosition} onChange={setNewPosition} />
-            </Suspense>
-            <p className="add__size">{newPosition ? 'Pin placed. Tap again to move it.' : 'No pin yet.'}</p>
-          </div>
+          {showMap ? (
+            <div className="field">
+              <span className="field__label">Where is it? Tap the map</span>
+              <Suspense fallback={<div className="location-picker" aria-busy="true" />}>
+                <LocationPicker center={config.center} zoom={config.zoom} value={newPosition} onChange={setNewPosition} />
+              </Suspense>
+              <p className="add__size">{newPosition ? 'Pin placed. Tap again to move it.' : 'No pin yet.'}</p>
+            </div>
+          ) : (
+            <button type="button" className="btn btn--ghost btn--small" onClick={() => setShowMap(true)} disabled={busy}>
+              Pin it on the map (optional)
+            </button>
+          )}
         </fieldset>
       )}
 

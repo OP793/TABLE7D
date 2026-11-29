@@ -38,7 +38,8 @@ export type ExtractInput = {
   new_venue: NewVenueInput | null;
 };
 
-export type NewVenueInput = { name: string; area: string | null; lat: number; lng: number };
+/** A venue we don't have yet. The pin is optional: an admin places it if the student didn't. */
+export type NewVenueInput = { name: string; area: string | null; lat: number | null; lng: number | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,17 +63,19 @@ export function normaliseImagePath(path: string, userId: string): string {
 function parseNewVenue(value: unknown): NewVenueInput | null {
   if (value === undefined || value === null) return null;
   if (typeof value !== 'object' || Array.isArray(value)) {
-    throw new HttpError(400, 'new_venue must be an object: { name, area?, lat, lng }');
+    throw new HttpError(400, 'new_venue must be an object: { name, area?, lat?, lng? }');
   }
   const v = value as Record<string, unknown>;
   const name = typeof v.name === 'string' ? v.name.replace(/\s+/g, ' ').trim() : '';
   if (name.length < 2 || name.length > 120) throw new HttpError(400, 'new_venue.name must be 2 to 120 characters');
   const area = optionalString(v.area, 'new_venue.area')?.replace(/\s+/g, ' ') ?? null;
   if (area && area.length > 60) throw new HttpError(400, 'new_venue.area is limited to 60 characters');
-  const { lat, lng } = v;
+  const lat = v.lat ?? null;
+  const lng = v.lng ?? null;
+  if (lat === null && lng === null) return { name, area, lat: null, lng: null };
   if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng) ||
       Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-    throw new HttpError(400, 'new_venue needs a map pin: lat and lng as numbers');
+    throw new HttpError(400, 'new_venue map pin: send lat and lng as numbers, or neither');
   }
   return { name, area, lat, lng };
 }

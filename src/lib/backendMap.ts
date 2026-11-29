@@ -90,7 +90,7 @@ export type DraftRowFromDb = Omit<
   DraftDealRow,
   'poster_path' | 'source_text' | 'confidence' | 'compliance_flags' | 'venue_request'
 > & {
-  venue_request?: { name: string; area: string | null; lat: number; lng: number } | null
+  venue_request?: DraftDealRow['venue_request']
   source_image_path: string | null
   compliance_flags: string[] | null
   confidence?: number | null
@@ -102,9 +102,7 @@ export function toDraftRow(row: DraftRowFromDb): DraftDealRow {
     ...rest,
     poster_path: source_image_path,
     source_text: null,
-    venue_request: row.venue_request
-      ? { ...row.venue_request, area: row.venue_request.area ?? undefined }
-      : null,
+    venue_request: row.venue_request ?? null,
     compliance_flags: row.compliance_flags ?? [],
     confidence: row.confidence ?? null,
   }

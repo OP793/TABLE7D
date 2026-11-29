@@ -34,8 +34,11 @@ export interface Backend {
   /** Poster bytes from the private bucket (service role), or null if there is no such file. */
   downloadPoster(path: string): Promise<Uint8Array | null>;
   matchVenue(cityId: string, name: string): Promise<VenueMatch | null>;
-  /** Saves a venue the caller asked for; it becomes a real venue when an admin approves a deal. */
-  createVenueRequest(cityId: string, venue: NewVenueInput, userId: string): Promise<string>;
+  /**
+   * The pending request for a venue we don't have (shared by everyone who names it), or a new
+   * one. It becomes a real venue when an admin approves a deal there.
+   */
+  requestVenue(cityId: string, venue: NewVenueInput, userId: string): Promise<string>;
   insertDrafts(rows: DealRow[]): Promise<Record<string, unknown>[]>;
   finishJob(jobId: string, status: 'succeeded' | 'failed', raw: unknown): Promise<void>;
   /** Calls the model. API failures come back as HttpError. */
@@ -79,7 +82,7 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     throw new HttpError(404, 'venue_id is not a venue in this city.');
   }
   const newVenue = input.new_venue;
-  if (newVenue && distanceKm(city.centre_lat, city.centre_lng, newVenue.lat, newVenue.lng) > MAX_NEW_VENUE_KM) {
+  if (newVenue && newVenue.lat !== null && newVenue.lng !== null && distanceKm(city.centre_lat, city.centre_lng, newVenue.lat, newVenue.lng) > MAX_NEW_VENUE_KM) {
     throw new HttpError(400, `That map pin is too far from ${city.name}. Put it on the venue.`);
   }
   if (!config.apiKeyConfigured) throw new HttpError(503, 'Poster reading is not set up on the server yet.');
@@ -116,33 +119,38 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
   const toolInput = readToolCall(message);
   const extraction = sanitiseExtraction(toolInput, { postText: input.post_text, nightDate: night });
 
-  // 6. Which venue is it?
+  // 6. Which venue is it? The one the student picked; else the name they typed or, failing that,
+  // the name read off the poster, matched against our venues. A name we don't recognise becomes a
+  // venue request, which an admin turns into a venue by approving the deal.
   let venueMatch: VenueMatch | null = chosenVenue
     ? { venue_id: chosenVenue.id, venue_name: chosenVenue.name, similarity: 1 }
     : null;
-  // A student who adds a new venue has told us where it is, so don't guess from the poster.
-  if (!venueMatch && !newVenue && extraction.venueName) venueMatch = await backend.matchVenue(city.id, extraction.venueName);
+  const readName = newVenue?.name ?? extraction.venueName;
+  if (!venueMatch && readName) venueMatch = await backend.matchVenue(city.id, readName);
   // Posters often add the street ("Spy Bar, Osborne Road"), which pulls the similarity under the
   // threshold, so try again with just the part before a comma, bracket or dash.
-  const shortName = extraction.venueName?.split(/\s*[,(|]\s*|\s+[-–—]\s+/)[0].trim();
-  if (!venueMatch && !newVenue && shortName && shortName !== extraction.venueName) {
-    venueMatch = await backend.matchVenue(city.id, shortName);
-  }
+  const shortName = readName?.split(/\s*[,(|]\s*|\s+[-–—]\s+/)[0].trim() ?? null;
+  if (!venueMatch && shortName && shortName !== readName) venueMatch = await backend.matchVenue(city.id, shortName);
+
   const warnings = [...extraction.warnings];
-  if (!venueMatch && !newVenue && extraction.deals.length > 0) {
-    warnings.push(
-      extraction.venueName
-        ? `No venue in ${city.name} matches "${extraction.venueName}". An admin needs to create it and set venue_id on these drafts.`
-        : 'The venue name could not be read. An admin needs to set venue_id on these drafts.',
-    );
+  let requested: NewVenueInput | null = null;
+  let venueRequestId: string | null = null;
+  if (!venueMatch && extraction.deals.length > 0) {
+    if (newVenue) {
+      requested = newVenue;
+    } else if (shortName && shortName.length >= 2) {
+      requested = { name: shortName, area: null, lat: null, lng: null };
+    }
+    if (requested) {
+      venueRequestId = await backend.requestVenue(city.id, requested, userId);
+      warnings.push(`"${requested.name}" is a new venue in ${city.name}. It is added when an admin approves the deal.`);
+    } else {
+      warnings.push('The venue name could not be read. An admin needs to set venue_id on these drafts.');
+    }
   }
 
-  // 7. Drafts: always status 'draft', owned by the caller, linked to this job (and to the
-  // new venue request, if the student added one).
-  const venueRequestId =
-    newVenue && !venueMatch && extraction.deals.length > 0
-      ? await backend.createVenueRequest(city.id, newVenue, userId)
-      : null;
+  // 7. Drafts: always status 'draft', owned by the caller, linked to this job (and to the venue
+  // request, if the venue is new).
   const rows = extraction.deals.map((deal) =>
     toDealRow(deal, {
       venueId: venueMatch?.venue_id ?? null,
@@ -175,7 +183,7 @@ async function extract(req: Request, backend: Backend, config: HandlerConfig, jo
     job_id: jobId,
     venue_name: extraction.venueName,
     venue_match: venueMatch,
-    new_venue: venueRequestId && newVenue ? { name: newVenue.name, area: newVenue.area } : null,
+    new_venue: venueRequestId && requested ? { name: requested.name, area: requested.area } : null,
     drafts,
     notes: extraction.notes,
     warnings,

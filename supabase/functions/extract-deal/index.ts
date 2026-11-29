@@ -53,14 +53,17 @@ const backend: Backend = {
     return ((data as VenueMatch[] | null) ?? [])[0] ?? null;
   },
 
-  async createVenueRequest(cityId, venue, userId) {
-    const { data, error } = await supabase
-      .from('venue_requests')
-      .insert({ city_id: cityId, name: venue.name, area: venue.area, lat: venue.lat, lng: venue.lng, requested_by: userId })
-      .select('id')
-      .single();
+  async requestVenue(cityId, venue, userId) {
+    const { data, error } = await supabase.rpc('request_venue', {
+      p_city: cityId,
+      p_name: venue.name,
+      p_user: userId,
+      p_area: venue.area,
+      p_lat: venue.lat,
+      p_lng: venue.lng,
+    });
     if (error) throw error;
-    return data.id;
+    return data as string;
   },
 
   async insertDrafts(rows) {

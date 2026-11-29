@@ -578,12 +578,21 @@ export const mockApi: Api = {
     requireAuth()
     const db = loadDb()
     const text = input.post_text?.trim() ?? ''
-    const request = input.new_venue ?? null
-    const venue = request
-      ? null
-      : (venueById(input.venue_id, db) ??
-        allVenues(db).find((v) => text.toLowerCase().includes(v.name.toLowerCase())) ??
-        null)
+    const typed = input.new_venue ?? null
+    const venue =
+      venueById(input.venue_id, db) ??
+      (typed
+        ? allVenues(db).find((v) => v.city === input.city_id && v.name.toLowerCase() === typed.name.toLowerCase())
+        : allVenues(db).find((v) => text.toLowerCase().includes(v.name.toLowerCase()))) ??
+      null
+    // A typed name we don't know becomes a request, shared with other drafts that name it.
+    const pending = db.drafts.find(
+      (d) => d.request_city === input.city_id && d.venue_request && typed && d.venue_request.name.toLowerCase() === typed.name.toLowerCase(),
+    )?.venue_request
+    const request =
+      venue || !typed
+        ? null
+        : (pending ?? { id: id('req'), city_id: input.city_id, name: typed.name, area: typed.area ?? null, lat: typed.lat ?? null, lng: typed.lng ?? null })
     const draft: DealDraft = text
       ? draftFromText(text)
       : {
@@ -631,13 +640,14 @@ export const mockApi: Api = {
       if (!draft) throw new Error('That draft has already been handled.')
       if (draft.compliance_flags.length > 0 && !override) throw new Error('This draft has flags. Use "Approve anyway" to override.')
       if (!draft.venue_id && draft.venue_request && draft.request_city) {
-        // Approving creates the student's new venue (or reuses one with the same name).
+        // Approving creates the new venue (or reuses one with the same name).
         const req = draft.venue_request
         const city = draft.request_city
         const same = allVenues(db).find((v) => v.city === city && v.name.toLowerCase() === req.name.toLowerCase())
-        const venue = same ?? { id: id('v'), name: req.name, area: req.area ?? '', lat: req.lat, lng: req.lng, city }
+        if (!same && (req.lat === null || req.lng === null)) throw new Error(`Put ${req.name} on the map before approving.`)
+        const venue = same ?? { id: id('v'), name: req.name, area: req.area ?? '', lat: req.lat!, lng: req.lng!, city }
         if (!same) db.venues.push(venue)
-        for (const d of db.drafts) if (d.venue_request === req || d.id === draft.id) d.venue_id = venue.id
+        for (const d of db.drafts) if (d.venue_request?.id === req.id) d.venue_id = venue.id
       }
       if (!draft.venue_id) throw new Error('This draft has no venue yet. Add the venue first.')
       db.approved.push({
@@ -663,6 +673,16 @@ export const mockApi: Api = {
     if (requireAuth().role !== 'admin') throw new Error('Only admins can reject deals.')
     if (!reason.trim()) throw new Error('Please give a reason.')
     update((db) => void (db.drafts = db.drafts.filter((d) => d.id !== dealId)))
+  },
+
+  async updateVenueRequest(requestId, changes) {
+    await network()
+    if (requireAuth().role !== 'admin') throw new Error('Only admins can edit drafts.')
+    update((db) => {
+      for (const d of db.drafts) {
+        if (d.venue_request?.id === requestId && !d.venue_id) d.venue_request = { ...d.venue_request, ...changes }
+      }
+    })
   },
 
   async setDraftVenue(dealId, venueId) {

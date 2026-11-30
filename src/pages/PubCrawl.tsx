@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CityNotLive } from '../components/CityNotLive'
 import { LazyCrawlMap } from '../components/LazyCrawlMap'
+import { SocialTabs } from '../components/SocialTabs'
 import { CardSkeletons, Empty, ErrorState } from '../components/States'
 import { api, errorMessage, getDealsForNight, getDealsTonight, planCrawl } from '../lib/api'
 import { CITIES } from '../lib/cities'
@@ -315,9 +316,7 @@ export default function PubCrawl() {
   if (!config.live) {
     return (
       <div className="page">
-        <header>
-          <h1 className="page__title">Pub crawl</h1>
-        </header>
+        <SocialTabs />
         <CityNotLive />
       </div>
     )
@@ -325,13 +324,12 @@ export default function PubCrawl() {
 
   return (
     <div className="page crawl">
-      <header>
-        <h1 className="page__title">Plan a pub crawl</h1>
+      <SocialTabs>
         <p className="page__subtitle crawl__intro">
-          Pick a start time and the venues you want, on the map or the list. We put them in the order with the
-          shortest walk between each one.
+          Plan a pub crawl: pick a start time and the venues you want, on the map or the list. We put them in the order
+          with the shortest walk between each one.
         </p>
-      </header>
+      </SocialTabs>
 
       <div className="crawl__options">
         <div className="field">

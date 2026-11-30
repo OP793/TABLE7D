@@ -1,3 +1,25 @@
+/* Social section (Societies and Pub crawl tabs) ----------------------------- */
+
+.social-head {
+  display: grid;
+  gap: 12px;
+}
+
+.social-tabs {
+  justify-self: start;
+}
+
+@media (max-width: 759px) {
+  .social-tabs {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .social-tabs a {
+    flex: 1;
+  }
+}
+
 /* Log in ------------------------------------------------------------------ */
 
 .login {

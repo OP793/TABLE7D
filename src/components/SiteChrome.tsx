@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router'
 import { api } from '../lib/api'
 import { CITY_LIST, isCity } from '../lib/cities'
 import { useCity } from '../lib/city'
 import { useAuth } from '../lib/hooks'
+import { SOCIAL_PATHS } from './SocialTabs'
 
 const NAV = [
   { to: '/', label: 'Tonight', end: true },
   { to: '/week', label: 'This week', end: false },
-  { to: '/crawl', label: 'Pub crawl', end: false },
-  { to: '/societies', label: 'Societies', end: false },
+  // Social is Societies and Pub crawl as two tabs; it opens on Societies.
+  { to: '/societies', label: 'Social', end: false, paths: SOCIAL_PATHS },
   { to: '/add', label: 'Add a deal', end: false },
 ]
 
@@ -95,16 +96,34 @@ function AccountLink() {
 }
 
 export function SiteHeader() {
+  const { pathname } = useLocation()
+
   return (
     <header className="site-header">
       <div className="site-header__inner">
         <Brand />
         <nav className="site-nav" aria-label="Main">
-          {NAV.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end}>
-              {item.label}
-            </NavLink>
-          ))}
+          {NAV.map((item) => {
+            if (!item.paths) {
+              return (
+                <NavLink key={item.to} to={item.to} end={item.end}>
+                  {item.label}
+                </NavLink>
+              )
+            }
+            // Lit on every page in its section, not only the one it links to.
+            const active = item.paths.test(pathname)
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={active ? 'active' : undefined}
+                aria-current={active ? 'page' : undefined}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
         </nav>
         <div className="site-header__right">
           <CitySelect />

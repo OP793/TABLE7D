@@ -36,11 +36,14 @@ Two browser tabs on the same address share one login. To try student and staff s
 | `/crawl` | students | Plan it for me, or build a route by hand; share a planned crawl | `plan-crawl`, `pub_crawls` (share) |
 | `/crawl/shared/:id` | everyone | A shared pub crawl | `pub_crawls` (public rows) |
 | `/societies` | everyone | Upcoming society events with a search box; register a society; post events | `upcoming_events`, `register_society`, `society_members`, `society_events` |
+| `/social` | everyone | Goes to `/societies`, the first Social tab | none |
 | `/venue` | staff | Keypad, live check-in counter, 14-night stats | `venue_staff`, `redeem_checkin`, `venue_stats`, Realtime `checkin_events` |
 | `/admin` | admins | Review queue (set a venue, approve, approve anyway, reject), add a venue | `deals`, `approve_deal`, `reject_deal`, `venues`, posters bucket |
 | `/me` | everyone | The phone's Me tab: log in or out, venue and admin links, drinkaware | auth |
 
-**Phones (under 760px)** get an app layout instead of the site header and footer: a top bar (brand + city) and bottom tabs (Tonight, This week, Pub crawl, Societies, Me). `src/components/PhoneChrome.tsx`, `src/pages/Me.tsx`, `src/styles/phone.css`; `App.tsx` switches with `useMediaQuery(PHONE)`. Computers are unchanged.
+**Phones (under 760px)** get an app layout instead of the site header and footer: a top bar (brand + city) and bottom tabs (Tonight, This week, Scan, Social, Me). Scan, in the middle, opens `/add` to scan a bar's board or poster. `src/components/PhoneChrome.tsx`, `src/pages/Me.tsx`, `src/styles/phone.css`; `App.tsx` switches with `useMediaQuery(PHONE)`. On computers the site header has Tonight, This week, Social and Add a deal.
+
+**Social** is Societies and Pub crawl as two tabs under one heading, with a switch between them (`src/components/SocialTabs.tsx`). Each tab keeps its own address (`/societies`, `/crawl`), and the Social link in the header and the tab bar stays lit on both, and on shared crawls (`SOCIAL_PATHS`).
 
 `/saved` and `/about` were removed; old links to them go to Tonight, and `/friends` goes to `/societies`. The footer has the drinkaware link and a venue log-in link.
 

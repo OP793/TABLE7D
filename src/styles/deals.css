@@ -182,7 +182,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 3px;
   align-self: stretch;
   min-height: 88px;
   padding: 8px 4px;
@@ -203,21 +203,51 @@
   background: var(--surface-2);
 }
 
-.deal-card__price {
-  font-size: 1.6rem;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--accent-2);
-  letter-spacing: -0.02em;
+/* The icon is the tile's main mark; its colour says which drink the deal is for. */
+.deal-card__icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: 2px;
 }
 
-.deal-card__price--none {
-  font-size: 1.05rem;
-  letter-spacing: 0;
+/* Drink colours: beer amber, cider blue-purple, cocktails pink, shots red. Spirits, food,
+   entry and other deals stay grey, so the four drinks stand out. */
+.deal-icon {
+  flex: none;
+  color: var(--kind, var(--muted));
+}
+
+/* --kind is set on the icon and on the card tile, which uses it for its tint on phones. */
+.deal-icon--beer,
+.deal-card__tile--beer {
+  --kind: #f4a52a;
+}
+
+.deal-icon--cider,
+.deal-card__tile--cider {
+  --kind: #6656e8;
+}
+
+.deal-icon--cocktails,
+.deal-card__tile--cocktails {
+  --kind: #ff70ad;
+}
+
+.deal-icon--shots,
+.deal-card__tile--shots {
+  --kind: #ff5b4f;
+}
+
+.deal-card__price {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--text);
+  letter-spacing: -0.01em;
 }
 
 .deal-card__category {
-  color: var(--accent-2);
+  color: var(--muted);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -307,19 +337,90 @@
   transform: translateX(3px);
 }
 
+/* Phones: slimmer cards. A small square tile tinted with the drink's colour instead of a
+   black box, tighter text, and no arrow (the whole card is the link). */
 @media (max-width: 759px) {
+  .deal-list {
+    gap: 10px;
+  }
+
   .deal-card {
-    grid-template-columns: 76px minmax(0, 1fr) auto;
+    grid-template-columns: 56px minmax(0, 1fr);
     gap: 12px;
-    padding: 12px;
+    padding: 10px 12px 10px 10px;
+    border-radius: 16px;
+  }
+
+  .deal-card__go {
+    display: none;
   }
 
   .deal-card__tile {
-    min-height: 76px;
+    align-self: center;
+    min-height: 56px;
+    padding: 6px 2px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--kind, var(--muted)) 14%, transparent);
+  }
+
+  .deal-card__icon {
+    width: 26px;
+    height: 26px;
+    margin-bottom: 0;
   }
 
   .deal-card__price {
-    font-size: 1.4rem;
+    font-size: 0.88rem;
+  }
+
+  .deal-card__category {
+    font-size: 0.62rem;
+  }
+
+  .deal-card__kind {
+    display: none;
+  }
+
+  .deal-card__body {
+    gap: 1px;
+  }
+
+  .deal-card__badges {
+    margin-bottom: 2px;
+  }
+
+  .deal-card__badges .badge {
+    gap: 5px;
+    padding: 1px 7px;
+    font-size: 0.7rem;
+  }
+
+  .deal-card__badges .badge--live::before {
+    width: 6px;
+    height: 6px;
+  }
+
+  .deal-card__title {
+    font-size: 1rem;
+  }
+
+  .deal-card__venue {
+    font-size: 0.85rem;
+  }
+
+  .deal-card__meta {
+    gap: 1px 10px;
+    margin-top: 2px;
+    font-size: 0.82rem;
+  }
+
+  .deal-card__meta svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .deal-card__confirmed {
+    font-size: 0.75rem;
   }
 }
 

@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { logView } from '../lib/api'
+import { DEAL_KIND_LABELS, dealKind } from '../lib/dealKind'
 import { hasCoords } from '../lib/deals'
 import { offerTitles } from '../lib/offers'
-import { CATEGORY_LABELS, confirmedAgo, distanceKm, formatDistance, formatPrice, timeWindow } from '../lib/format'
+import { confirmedAgo, distanceKm, formatDistance, formatPrice, timeWindow } from '../lib/format'
 import type { DealRow } from '../types/api'
+import { DealIcon } from './DealIcon'
 
 interface Props {
   /** One deal, or several at the same venue and time, cheapest first (see groupOffers). */
@@ -58,7 +60,9 @@ export function DealCard({ offers, userPos, onHover }: Props) {
   // Cheapest first, so the tile shows the lowest price ("from" when the others cost more).
   const price = formatPrice(deal.price_pence)
   const from = many && price && offers.some((d) => d.price_pence !== deal.price_pence)
-  const category = CATEGORY_LABELS[deal.category]
+  // The tile's icon follows the deal its price comes from (the cheapest).
+  const kind = dealKind(deal)
+  const kindLabel = DEAL_KIND_LABELS[kind]
   const featured = offers.some((d) => d.featured)
   const confirmedDays = Math.min(...offers.map((d) => d.days_since_confirmed))
   const stale = confirmedDays >= 14
@@ -76,10 +80,18 @@ export function DealCard({ offers, userPos, onHover }: Props) {
       onFocus={onHover && (() => onHover(deal.venue_id))}
       onBlur={onHover && (() => onHover(null))}
     >
-      <div className={`deal-card__tile deal-card__tile--${deal.category}`}>
+      <div className={`deal-card__tile deal-card__tile--${kind}`}>
+        <DealIcon kind={kind} className="deal-card__icon" label={kindLabel} />
         {from && <span className="deal-card__category">from</span>}
-        <span className={price ? 'deal-card__price' : 'deal-card__price deal-card__price--none'}>{price || category}</span>
-        {price && <span className="deal-card__category">{many ? `${offers.length} deals` : category}</span>}
+        {price ? (
+          <span className="deal-card__price">{price}</span>
+        ) : (
+          // The icon already names it for screen readers. Phones hide this word (too wide).
+          <span className="deal-card__category deal-card__kind" aria-hidden="true">
+            {kindLabel}
+          </span>
+        )}
+        {many && <span className="deal-card__category">{offers.length} deals</span>}
       </div>
 
       <div className="deal-card__body">

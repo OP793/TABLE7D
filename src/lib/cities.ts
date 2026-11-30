@@ -44,6 +44,14 @@ export const CITIES: Record<CitySlug, CityConfig> = {
     live: true,
     areas: ['City Centre', 'Ropewalks', 'Baltic Triangle', 'Georgian Quarter', 'Smithdown Road'],
   },
+  colchester: {
+    slug: 'colchester',
+    name: 'Colchester',
+    center: [51.8895, 0.9025],
+    zoom: 15,
+    live: true,
+    areas: ['Town Centre', 'High Street', "St Botolph's", 'Dutch Quarter', 'Wivenhoe'],
+  },
 }
 
 export const CITY_LIST = Object.values(CITIES)

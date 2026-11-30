@@ -1,7 +1,7 @@
 // Front-end view of the backend contract. The backend's generated types are in
 // src/types/database.ts; src/lib/backendMap.ts maps its rows onto these.
 
-export type CitySlug = 'newcastle' | 'durham' | 'brighton' | 'liverpool'
+export type CitySlug = 'newcastle' | 'durham' | 'brighton' | 'liverpool' | 'colchester'
 export type DealCategory = 'drinks' | 'food' | 'entry' | 'other'
 export type DealEventType = 'view' | 'save'
 export type Role = 'student' | 'staff' | 'admin'

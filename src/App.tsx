@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { AgeGate } from './components/AgeGate'
 import { AppBar, TabBar } from './components/PhoneChrome'
+import { InstallBanner } from './components/InstallBanner'
 import { SiteFooter, SiteHeader } from './components/SiteChrome'
 import { Loading } from './components/States'
 import { CityProvider } from './lib/city'
@@ -64,6 +65,7 @@ function Shell() {
       {CONFIG_ERROR && <div className="notice notice--error">{CONFIG_ERROR}</div>}
       {!bare && (phone ? <AppBar /> : <SiteHeader />)}
       <main className="site__main">
+        {phone && !bare && <InstallBanner />}
         <Suspense fallback={<Loading />}>
           <Routes>
             {/* No login on the way in: student features sign in as a guest when first used, and the

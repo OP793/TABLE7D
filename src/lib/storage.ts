@@ -129,3 +129,14 @@ export function setLastVenue(id: string): void {
 // Raw helpers for the mock backend ------------------------------------------
 
 export const rawLocal = { read: <T,>(key: string, fallback: T) => read(local, key, fallback), write: (key: string, value: unknown) => write(local, key, value) }
+
+// Add to home screen banner -----------------------------------------------------
+
+/** When the banner was last closed (ms). It comes back after a while, in case they change their mind. */
+export function getInstallDismissedAt(): number {
+  return read<number>(local, 'install-dismissed', 0)
+}
+
+export function setInstallDismissedAt(at: number): void {
+  write(local, 'install-dismissed', at)
+}

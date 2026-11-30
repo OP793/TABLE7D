@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CitySwitch } from '../components/CitySwitch'
 import { LocationPicker } from '../components/LocationPicker'
 import { ReviewCard } from '../components/ReviewCard'
+import { StatsPanel } from '../components/StatsPanel'
 import { Navigate } from 'react-router'
 import { NoAccess } from '../components/StaffSignIn'
 import { Empty, ErrorState, Loading } from '../components/States'
@@ -158,7 +159,7 @@ function CreateVenue({ onCreated }: { onCreated: () => void }) {
 }
 
 function AdminHome() {
-  const [tab, setTab] = useState<'queue' | 'venue'>('queue')
+  const [tab, setTab] = useState<'queue' | 'venue' | 'stats'>('queue')
   const venues = useAsync(() => api.listVenues(), [])
 
   return (
@@ -166,7 +167,7 @@ function AdminHome() {
       <header className="venue__header">
         <div>
           <p className="venue__eyebrow">Admin</p>
-          <h1 className="venue__name">{tab === 'queue' ? 'Review queue' : 'Add a venue'}</h1>
+          <h1 className="venue__name">{tab === 'queue' ? 'Review queue' : tab === 'venue' ? 'Add a venue' : 'Stats'}</h1>
         </div>
       </header>
       <div className="segmented" role="group" aria-label="Admin section">
@@ -176,8 +177,17 @@ function AdminHome() {
         <button type="button" aria-pressed={tab === 'venue'} onClick={() => setTab('venue')}>
           Add venue
         </button>
+        <button type="button" aria-pressed={tab === 'stats'} onClick={() => setTab('stats')}>
+          Stats
+        </button>
       </div>
-      {tab === 'queue' ? <ReviewQueue venues={venues.data ?? []} onVenuesChanged={venues.reload} /> : <CreateVenue onCreated={venues.reload} />}
+      {tab === 'queue' ? (
+        <ReviewQueue venues={venues.data ?? []} onVenuesChanged={venues.reload} />
+      ) : tab === 'venue' ? (
+        <CreateVenue onCreated={venues.reload} />
+      ) : (
+        <StatsPanel />
+      )}
     </div>
   )
 }

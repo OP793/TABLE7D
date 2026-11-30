@@ -148,6 +148,29 @@ export interface ExtractDealResult {
   warnings?: string[]
 }
 
+/** Usage numbers for the admin Stats tab (backend: admin_stats). Days are London dates. */
+export interface AdminStats {
+  days: number
+  totals: {
+    /** Students and guests; admins and venue staff aren't counted. */
+    people: number
+    guests: number
+    new_today: number
+    new_7d: number
+    active_7d: number
+    views: number
+    views_7d: number
+    checkins: number
+    redeemed: number
+    scans: number
+    crawls: number
+    live_deals: number
+  }
+  daily: { day: string; new_people: number; active_people: number; views: number; checkins: number; scans: number; crawls: number }[]
+  top_deals: { deal_id: string; title: string; venue: string; city: string; views: number; checkins: number }[]
+  cities: { city: string; views_7d: number }[]
+}
+
 /** A row in deals with status = 'draft' (admins only). */
 export interface DraftDealRow extends DealDraft {
   id: string

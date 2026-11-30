@@ -6,6 +6,7 @@
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js'
 import type { Database } from '../types/database'
 import type {
+  AdminStats,
   AuthUser,
   CheckinRow,
   CitySlug,
@@ -78,6 +79,8 @@ export interface Api {
   posterUrl(path: string): Promise<string | null>
   approveDeal(dealId: string, override: boolean): Promise<void>
   rejectDeal(dealId: string, reason: string): Promise<void>
+  /** Admins: usage numbers for the last `days` days. */
+  adminStats(days: number): Promise<AdminStats>
   societyEvents(city: CitySlug): Promise<SocietyEvent[]>
   registerSociety(society: NewSociety): Promise<Society>
   mySocieties(): Promise<MySociety[]>
@@ -403,6 +406,8 @@ const liveApi: Api = {
   rejectDeal: async (dealId, reason) => {
     await rpc('reject_deal', { p_deal_id: dealId, p_reason: reason })
   },
+
+  adminStats: async (days) => (await rpc('admin_stats', { p_days: days })) as unknown as AdminStats,
 
   societyEvents: async (city) => (await rpc('upcoming_events', { p_city: city })).map(toSocietyEvent),
 

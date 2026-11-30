@@ -677,6 +677,44 @@ export const mockApi: Api = {
     update((db) => void (db.drafts = db.drafts.filter((d) => d.id !== dealId)))
   },
 
+  async adminStats(days) {
+    await network()
+    if (requireAuth().role !== 'admin') throw new Error('Only admins can see stats.')
+    // Practice numbers, so the tab has something to show without the backend.
+    const today = new Date()
+    const daily = Array.from({ length: days }, (_, i) => {
+      const d = new Date(today)
+      d.setDate(today.getDate() - (days - 1 - i))
+      const wave = Math.round(6 + 5 * Math.sin(i / 2) + i / 2)
+      return {
+        day: localDate(d),
+        new_people: Math.max(0, Math.round(wave / 2)),
+        active_people: wave,
+        views: wave * 9,
+        checkins: Math.round(wave / 3),
+        scans: i % 3 === 0 ? 1 : 0,
+        crawls: i % 4 === 0 ? 1 : 0,
+      }
+    })
+    const sum = (k: keyof (typeof daily)[number]) => daily.reduce((n, d) => n + (d[k] as number), 0)
+    const week = daily.slice(-7)
+    return {
+      days,
+      totals: {
+        people: sum('new_people') + 12, guests: sum('new_people') + 9, new_today: daily.at(-1)!.new_people,
+        new_7d: week.reduce((n, d) => n + d.new_people, 0), active_7d: Math.max(...week.map((d) => d.active_people)) + 4,
+        views: sum('views') + 300, views_7d: week.reduce((n, d) => n + d.views, 0), checkins: sum('checkins'),
+        redeemed: Math.round(sum('checkins') * 0.8), scans: sum('scans'), crawls: sum('crawls'), live_deals: SEED_DEALS.length,
+      },
+      daily,
+      top_deals: SEED_DEALS.slice(0, 5).map((deal, i) => ({
+        deal_id: deal.id, title: deal.title, venue: venueById(deal.venue_id, loadDb())?.name ?? '', city: 'newcastle',
+        views: 60 - i * 9, checkins: 5 - i,
+      })),
+      cities: [{ city: 'newcastle', views_7d: 380 }, { city: 'durham', views_7d: 41 }],
+    }
+  },
+
   async updateVenueRequest(requestId, changes) {
     await network()
     if (requireAuth().role !== 'admin') throw new Error('Only admins can edit drafts.')

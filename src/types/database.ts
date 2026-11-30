@@ -806,6 +806,10 @@ export type Database = {
         }
         Returns: string
       }
+      admin_stats: {
+        Args: { p_days?: number }
+        Returns: Json
+      }
       approve_deal: {
         Args: { p_deal_id: string; p_override?: boolean }
         Returns: {

@@ -280,3 +280,197 @@
 .keypad__key:hover:not(:disabled) {
   background: #26262b;
 }
+
+/* Admin Stats tab -------------------------------------------------------------- */
+
+.stats {
+  display: grid;
+  gap: 20px;
+}
+
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.stat-tile {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stat-tile__label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.stat-tile__value {
+  font-size: 1.9rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-tile__note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.stats-chart {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stats-chart__head {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.stats-chart__title {
+  font-weight: 800;
+}
+
+.stats-chart__readout {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.stats-chart__readout strong {
+  color: var(--text);
+}
+
+.stats-chart__plot {
+  display: grid;
+  align-items: end;
+  height: 160px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* The whole column is the hit target; the bar inside stays thin. */
+.stats-chart__col {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+  padding: 0 1px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.stats-chart__col:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.stats-chart__bar {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent-2);
+  opacity: 0.55;
+  transition: opacity 0.12s ease;
+}
+
+.stats-chart__col.is-focus .stats-chart__bar {
+  opacity: 1;
+}
+
+.stats-chart__axis {
+  display: grid;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.stats-chart__axis span {
+  overflow: visible;
+  text-align: center;
+}
+
+.stats__note {
+  font-size: 0.85rem;
+}
+
+.stats__section {
+  display: grid;
+  gap: 10px;
+}
+
+.stats__table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__table th,
+.stats__table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.stats__table tr:last-child th,
+.stats__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.stats__table th:first-child {
+  text-align: left;
+  font-weight: 700;
+}
+
+.stats__table thead th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--surface);
+}
+
+.stats__table tbody th {
+  white-space: normal;
+}
+
+.stats__sub {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.stats__cities {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats__cities li {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}

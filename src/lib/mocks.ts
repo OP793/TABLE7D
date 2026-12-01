@@ -823,7 +823,7 @@ export const mockApi: Api = {
     await network(900)
     const auth = requireAuth()
     const deals = await mockApi.dealsTonight(input.city_id)
-    const wanted = Math.min(5, Math.max(2, input.stops ?? 4))
+    const wanted = Math.min(12, Math.max(2, input.stops ?? 4))
     const byVenue = new Map<string, DealRow>()
     for (const d of deals) {
       const best = byVenue.get(d.venue_id)

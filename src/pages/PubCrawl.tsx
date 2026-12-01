@@ -14,9 +14,9 @@ import type { DealRow, PlanCrawlResult } from '../types/api'
 
 const START_TIMES = ['19:00', '20:00', '21:00', '22:00']
 const STAYS = [30, 45, 60]
-// The planner plans 2 to 8 stops (MAX_STOPS in supabase/functions/plan-crawl/crawl.ts).
+// The planner plans 2 to 12 stops (MAX_STOPS in supabase/functions/plan-crawl/crawl.ts).
 const MIN_STOPS = 2
-const MAX_STOPS = 8
+const MAX_STOPS = 12
 const WALK_KMH = 4.8
 
 interface VenueOption {

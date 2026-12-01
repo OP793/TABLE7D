@@ -62,8 +62,8 @@ test('parseCrawlInput: sensible defaults and clear errors', () => {
   assert.deepEqual([full.area, full.vibe, full.stops], ['Ouseburn', 'cheap cocktails', 3]);
   const cases: [Record<string, unknown>, RegExp][] = [
     [{ city_id: undefined }, /city_id/],
-    [{ stops: 9 }, /stops must be 2 to 8/],
-    [{ stops: 1 }, /stops must be 2 to 8/],
+    [{ stops: 13 }, /stops must be 2 to 12/],
+    [{ stops: 1 }, /stops must be 2 to 12/],
     [{ start_time: '8pm' }, /HH:MM/],
     [{ start_time: '24:00' }, /HH:MM/],
     [{ night: 'tomorrow' }, /night must be a date/],

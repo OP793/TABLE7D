@@ -4,7 +4,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { HttpError, clockTime, nightSeconds, weekdayName } from '../_shared/common.ts';
 
-export const MAX_STOPS = 5;
+export const MAX_STOPS = 8;
 export const MAX_CANDIDATES = 20;
 const DAY = 86_400;
 const MAX_WALK_MINUTES = 30;

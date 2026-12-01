@@ -14,6 +14,9 @@ import type { DealRow, PlanCrawlResult } from '../types/api'
 
 const START_TIMES = ['19:00', '20:00', '21:00', '22:00']
 const STAYS = [30, 45, 60]
+// The planner plans 2 to 8 stops (MAX_STOPS in supabase/functions/plan-crawl/crawl.ts).
+const MIN_STOPS = 2
+const MAX_STOPS = 8
 const WALK_KMH = 4.8
 
 interface VenueOption {
@@ -379,12 +382,28 @@ export default function PubCrawl() {
           <span className="field__label" id="stops-label">
             Number of stops
           </span>
-          <div className="chips" role="group" aria-labelledby="stops-label">
-            {[3, 4, 5].map((n) => (
-              <button key={n} type="button" className="chip" aria-pressed={planStops === n} onClick={() => setPlanStops(n)}>
-                {n} stops
-              </button>
-            ))}
+          <div className="stepper" role="group" aria-labelledby="stops-label">
+            <button
+              type="button"
+              className="stepper__btn"
+              aria-label="Fewer stops"
+              disabled={planStops <= MIN_STOPS}
+              onClick={() => setPlanStops((n) => Math.max(MIN_STOPS, n - 1))}
+            >
+              −
+            </button>
+            <output className="stepper__value" aria-live="polite">
+              {planStops} stops
+            </output>
+            <button
+              type="button"
+              className="stepper__btn"
+              aria-label="More stops"
+              disabled={planStops >= MAX_STOPS}
+              onClick={() => setPlanStops((n) => Math.min(MAX_STOPS, n + 1))}
+            >
+              +
+            </button>
           </div>
         </div>
         {/* Last in the list: plans a route from the options above. */}
